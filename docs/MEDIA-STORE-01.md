@@ -13,8 +13,11 @@ verified all stored objects before and after a guarded container restart.
 See the [real pilot receipt](qualification/MEDIA-STORE-01-real-pilot.json),
 [desktop receipt](qualification/MEDIA-STORE-01-production-desktop.json) and
 [Mac LAN TLS receipt](qualification/MEDIA-STORE-01-mac-lan-tls.json).
-Client presentation, coordinated intelligence restoration and host reboot
-remain unverified. The [intelligence workflow](MEDIA-STORE-01-intelligence-backup.md)
+The [authenticated playback receipt](qualification/MEDIA-STORE-01-mac-real-playback.json)
+records range delivery and decoding. The Mac workstream also reported three
+Chromium presentations in the [linked browser receipt](qualification/MEDIA-STORE-01-mac-browser.json).
+Physical iPhone and native presentation, coordinated intelligence restoration
+and host reboot remain unverified. The [intelligence workflow](MEDIA-STORE-01-intelligence-backup.md)
 supports frozen exports into a separate backup namespace.
 
 The MacBook owns authorized acquisition, export, canonical generation,
@@ -23,7 +26,10 @@ persistent content-addressed derivative bytes and authenticated delivery.
 Client authorization remains with BlackBox. No acquisition or budget changes
 are part of this work.
 
-## Desktop observation
+## Desktop observation before commissioning
+
+The following records the precommissioning state. The current deployment and
+capacity are recorded in the desktop receipt linked above.
 
 On 2026-12-31 the host reported Windows Docker Desktop, Linux containers and
 an Ethernet interface. B: was a healthy NTFS volume on disk 2, a WD Green

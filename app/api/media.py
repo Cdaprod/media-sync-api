@@ -2049,13 +2049,16 @@ def _lookup_registry_by_sha(sha: str) -> dict[str, Any] | None:
         if not source.root.exists():
             continue
         for candidate in source.root.iterdir():
-            if not candidate.is_dir() or candidate.name.startswith("_"):
+            if not candidate.is_dir() or candidate.name.startswith(("_", ".")):
                 continue
             try:
                 project_name = validate_project_name(candidate.name)
             except ValueError:
                 continue
-            index = load_index(candidate)
+            try:
+                index = load_index(candidate)
+            except FileNotFoundError:
+                continue
             for entry in index.get("files", []):
                 if not isinstance(entry, dict) or entry.get("sha256") != sha:
                     continue
