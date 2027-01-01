@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "evidence": "isolated synthetic cross-image compatibility",
+  "script_sha256": "84ed69188e130f35554375d82701b3bea50b2ae83c6975516fe3c2d12f1f0e4e",
+  "probe_script_sha256": "2c8b0c75ddafe0e7a286c459b1c1bac8ac5496a98dd46a30911860a5298893ff",
+  "supplemental_tls_probe_and_credential_rotation": true,
+  "forward_image": "sha256:73ae979bd8928baf21c3c100783403b87929a34e51c3b1a2164bde4469fec996",
+  "rollback_image": "sha256:d5d0dea6376cd4b541768c01699d13cadb4ae148727ef95e884d6ea254a3e8d7",
+  "steps": [
+    {"mode": "publish", "verified": true, "bytes": 5242880, "range_verified": true},
+    {"mode": "verify_previous_image", "verified": true, "bytes": 5242880, "range_verified": true},
+    {"mode": "verify_forward_image", "verified": true, "bytes": 5242880, "range_verified": true}
+  ],
+  "limitations": [
+    "Both images were isolated review artifacts, not the deployed public service.",
+    "This verifies object-format compatibility and range integrity, not backup restore or a production cutover."
+  ]
+}

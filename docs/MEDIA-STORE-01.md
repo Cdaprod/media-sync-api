@@ -77,6 +77,14 @@ sample and uncontrolled OS cache limit generalization. A
 20 interrupted downloads and range resumes. Read-only audits verified each
 published digest. The host disk counters were coarse and affected by caching.
 
+The [rollback qualification](qualification/MEDIA-STORE-01-rollback.json)
+published a synthetic object with the current image, read it with the previous
+review image and read it again with the current image. Both full SHA-256 and
+range checks passed. This tests object-format compatibility in isolation.
+Backup restoration and production cutover remain separate gates.
+An additional isolated TLS run verified the commissioning probe and
+read/write credential overlap and revocation.
+
 Use `python -m scripts.blackbox_store_audit --root /data/blackbox --store-id
 <approved-id> --verify` inside the isolated or approved private container
 for a read-only full digest scan. Omit `--verify` for a layout scan. An audit
@@ -139,6 +147,9 @@ authorize eviction.
 
 ## Production commissioning plan
 
+The [production runbook](MEDIA-STORE-01-runbook.md) contains the guarded
+commands and the read-only TLS probe. Its activation steps require approval.
+
 1. Obtain explicit approval for the private listener, network binding,
    certificate and credential provisioning. Obtain separate approval for
    any later personal-media transfer or durable eviction.
@@ -174,3 +185,7 @@ previous approved image and configuration if required. Preserve the private
 volume and audit evidence. The public media-sync service remains unchanged.
 If storage identity fails, keep the listener unavailable and investigate the
 host volume. Never create a replacement root on the OS disk.
+
+Synthetic qualification creates dedicated test directories on B:. The
+private artifact inventory lists the test paths for supervised cleanup.
+Verify ownership and the synthetic marker before any cleanup.
