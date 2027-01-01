@@ -149,7 +149,8 @@ authorize eviction.
 3. Build and verify the immutable source image and archive. Record the
    exact commit, image ID and archive SHA-256. The prepared image and its
    isolated smoke test are recorded in the
-   [artifact receipt](qualification/MEDIA-STORE-01-artifact.json). Validate the host guard and
+   [current artifact receipt](qualification/MEDIA-STORE-01-artifact-fbeeb95.json).
+   Validate the host guard and
    container mount identity before each start. Use the separate
    `docker/blackbox-origin.compose.example.yaml` template with approved
    private bind IP, TLS files and mounted credential policy. Do not modify
