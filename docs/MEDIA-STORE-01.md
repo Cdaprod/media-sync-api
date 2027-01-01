@@ -66,6 +66,17 @@ and concurrent reads. Run it only against a newly created empty test bind.
 The script creates synthetic files and does not remove them. Test fixture
 cleanup requires an explicitly verified path.
 
+The primary runs used source `3ffe7d92ecfbf857f7a1125dc4fff819ae952b2b`
+and a non-root container user. Each run transferred a 16 MiB synthetic object.
+Across three runs, warm range p50 was 11.5–11.8 ms and p95 was 13.1–13.8 ms.
+Sequential throughput was 129–132 MiB/s and upload throughput was
+25.9–26.3 MiB/s. These measurements include Docker host-bind behavior.
+The report retains per-run p99 and sample counts. The small sequential
+sample and uncontrolled OS cache limit generalization. A
+[supplemental run](qualification/MEDIA-STORE-01-supplemental.json) verified
+20 interrupted downloads and range resumes. Read-only audits verified each
+published digest. The host disk counters were coarse and affected by caching.
+
 Use `python -m scripts.blackbox_store_audit --root /data/blackbox --store-id
 <approved-id> --verify` inside the isolated or approved private container
 for a read-only full digest scan. Omit `--verify` for a layout scan. An audit
@@ -94,6 +105,24 @@ and playback rate with bounded headroom. Fall back to a bounded compatible
 window when remuxing or direct range reuse is impossible. Do not acquire
 originals for speculative preparation. No prefix duration is qualified as
 optimal by the synthetic transport tests.
+
+The [synthetic prefix report](qualification/MEDIA-STORE-01-prefix.json) used
+a 12-second H.264/AAC fixture with one-second keyframes. Fast-start MP4
+prefixes at 1, 2, 3 and 5 seconds used approximately 109, 214, 323 and
+540 kB. Compatible fragmented prefixes used approximately 104, 209, 318
+and 536 kB. Decoded video frames and audio prefixes matched their respective
+full representations. Fragment continuation reassembled the original bytes.
+This establishes compatibility for the fixture, including direct fast-start
+prefix reads and remuxed fragments. It does not establish browser presentation
+or real-media compatibility.
+
+With a 256 KiB continuation request and 250 ms headroom, modeled RTT and
+throughput scenarios selected one, three or five seconds as the smallest
+tested prefix. An adverse scenario exceeded five seconds. Direct on-demand
+startup avoids persistent prefix storage and pays the initial range latency.
+Predictive caching can avoid that latency on a hit and spends bytes on misses.
+Measure hit rate, wasted bytes and transition gaps in PLAYBACK-01 before
+choosing the adaptive policy.
 
 ## Migration dry run
 

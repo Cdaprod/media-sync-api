@@ -1,0 +1,305 @@
+{
+  "schema_version": 1,
+  "mission": "MEDIA-STORE-01",
+  "source_revision": "3ffe7d92ecfbf857f7a1125dc4fff819ae952b2b",
+  "date_local": "2026-12-31",
+  "conditions": {
+    "host": "Windows Docker Desktop, Linux containers, B: NTFS bind",
+    "container_uid": 10001,
+    "network": "isolated container loopback, no published ports",
+    "cache": "first read includes digest verification, OS cache uncontrolled",
+    "fixture": "three independent 16 MiB synthetic payload runs",
+    "sample_note": "Percentiles are per run, nearest rank. Three sequential samples per run are insufficient for tail inference.",
+    "host_counter_note": "Coarse system-wide Windows counters sampled during runs. OS caching and other processes affect disk counters."
+  },
+  "runs": [
+    {
+      "evidence": "synthetic, isolated Docker TLS loopback and host bind; no remote client",
+      "conditions": {
+        "payload_bytes": 16777216,
+        "range_bytes": 262144,
+        "parallel_readers": 8,
+        "tls": "validated localhost test CA"
+      },
+      "connect_ms": {
+        "n": 30,
+        "p50": 0.049,
+        "p95": 0.078,
+        "p99": 0.088
+      },
+      "tls_handshake_ms": {
+        "n": 30,
+        "p50": 1.36,
+        "p95": 1.465,
+        "p99": 1.504
+      },
+      "cold_first_range_ms": 14.666,
+      "warm_range_ms": {
+        "n": 80,
+        "p50": 11.527,
+        "p95": 13.729,
+        "p99": 57.48
+      },
+      "warm_first_body_byte_read_ms": {
+        "n": 80,
+        "p50": 11.311,
+        "p95": 13.194,
+        "p99": 14.126
+      },
+      "sequential_ms": {
+        "n": 3,
+        "p50": 128.761,
+        "p95": 130.489,
+        "p99": 130.489
+      },
+      "sequential_mib_s": 129.306,
+      "parallel_64_ranges_ms": 309.235,
+      "parallel_mib_s": 51.741,
+      "initial_chunk_ms": 107.681,
+      "resume_remaining_ms": 455.991,
+      "upload_mib_s": 26.316,
+      "restart_resume": true,
+      "invalid_tls_rejected": true,
+      "scopes_verified": true,
+      "cross_process_writer_lock": true,
+      "allocated_bytes_estimate": 16777216,
+      "storage_amplification_estimate": 1,
+      "range_payload_transfer_amplification": 1,
+      "server_rss": "96620 kB",
+      "current_server_cpu_seconds": 1.62,
+      "prior_server_cpu_seconds": 0.76,
+      "client_cpu_seconds": 1.185,
+      "audit": {
+        "logical_bytes": 16777216,
+        "full_digest_scan": true,
+        "objects": 1,
+        "verified": 1,
+        "corrupt": 0,
+        "partial": 0,
+        "orphan_sessions": 0,
+        "quarantined": 0,
+        "inconsistent_sessions": 0
+      }
+    },
+    {
+      "evidence": "synthetic, isolated Docker TLS loopback and host bind; no remote client",
+      "conditions": {
+        "payload_bytes": 16777216,
+        "range_bytes": 262144,
+        "parallel_readers": 8,
+        "tls": "validated localhost test CA"
+      },
+      "connect_ms": {
+        "n": 30,
+        "p50": 0.05,
+        "p95": 0.105,
+        "p99": 0.116
+      },
+      "tls_handshake_ms": {
+        "n": 30,
+        "p50": 1.482,
+        "p95": 1.884,
+        "p99": 1.903
+      },
+      "cold_first_range_ms": 15.352,
+      "warm_range_ms": {
+        "n": 80,
+        "p50": 11.696,
+        "p95": 13.103,
+        "p99": 54.37
+      },
+      "warm_first_body_byte_read_ms": {
+        "n": 80,
+        "p50": 11.474,
+        "p95": 12.62,
+        "p99": 13.934
+      },
+      "sequential_ms": {
+        "n": 3,
+        "p50": 124.24,
+        "p95": 128.112,
+        "p99": 128.112
+      },
+      "sequential_mib_s": 129.75,
+      "parallel_64_ranges_ms": 305.172,
+      "parallel_mib_s": 52.43,
+      "initial_chunk_ms": 103.754,
+      "resume_remaining_ms": 464.079,
+      "upload_mib_s": 25.858,
+      "restart_resume": true,
+      "invalid_tls_rejected": true,
+      "scopes_verified": true,
+      "cross_process_writer_lock": true,
+      "allocated_bytes_estimate": 16777216,
+      "storage_amplification_estimate": 1,
+      "range_payload_transfer_amplification": 1,
+      "server_rss": "93868 kB",
+      "current_server_cpu_seconds": 1.66,
+      "prior_server_cpu_seconds": 0.772,
+      "client_cpu_seconds": 1.243,
+      "audit": {
+        "logical_bytes": 16777216,
+        "full_digest_scan": true,
+        "objects": 1,
+        "verified": 1,
+        "corrupt": 0,
+        "partial": 0,
+        "orphan_sessions": 0,
+        "quarantined": 0,
+        "inconsistent_sessions": 0
+      }
+    },
+    {
+      "evidence": "synthetic, isolated Docker TLS loopback and host bind; no remote client",
+      "conditions": {
+        "payload_bytes": 16777216,
+        "range_bytes": 262144,
+        "parallel_readers": 8,
+        "tls": "validated localhost test CA"
+      },
+      "connect_ms": {
+        "n": 30,
+        "p50": 0.049,
+        "p95": 0.071,
+        "p99": 0.073
+      },
+      "tls_handshake_ms": {
+        "n": 30,
+        "p50": 1.36,
+        "p95": 1.687,
+        "p99": 1.713
+      },
+      "cold_first_range_ms": 16.03,
+      "warm_range_ms": {
+        "n": 80,
+        "p50": 11.758,
+        "p95": 13.719,
+        "p99": 54.043
+      },
+      "warm_first_body_byte_read_ms": {
+        "n": 80,
+        "p50": 11.536,
+        "p95": 13.341,
+        "p99": 15.506
+      },
+      "sequential_ms": {
+        "n": 3,
+        "p50": 120.726,
+        "p95": 121.544,
+        "p99": 121.544
+      },
+      "sequential_mib_s": 132.358,
+      "parallel_64_ranges_ms": 304.577,
+      "parallel_mib_s": 52.532,
+      "initial_chunk_ms": 107.654,
+      "resume_remaining_ms": 463.94,
+      "upload_mib_s": 25.865,
+      "restart_resume": true,
+      "invalid_tls_rejected": true,
+      "scopes_verified": true,
+      "cross_process_writer_lock": true,
+      "allocated_bytes_estimate": 16777216,
+      "storage_amplification_estimate": 1,
+      "range_payload_transfer_amplification": 1,
+      "server_rss": "97740 kB",
+      "current_server_cpu_seconds": 1.72,
+      "prior_server_cpu_seconds": 0.733,
+      "client_cpu_seconds": 1.176,
+      "audit": {
+        "logical_bytes": 16777216,
+        "full_digest_scan": true,
+        "objects": 1,
+        "verified": 1,
+        "corrupt": 0,
+        "partial": 0,
+        "orphan_sessions": 0,
+        "quarantined": 0,
+        "inconsistent_sessions": 0
+      }
+    }
+  ],
+  "host_counters": {
+    "disk_percent": {
+      "n": 20,
+      "p50": 0,
+      "p95": 0,
+      "p99": 1,
+      "max": 1
+    },
+    "read_bytes_s": {
+      "n": 20,
+      "p50": 0,
+      "p95": 32676,
+      "p99": 32686,
+      "max": 32686
+    },
+    "write_bytes_s": {
+      "n": 20,
+      "p50": 0,
+      "p95": 408459,
+      "p99": 17193019,
+      "max": 17193019
+    },
+    "queue": {
+      "n": 20,
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "max": 0
+    },
+    "cpu_percent": {
+      "n": 20,
+      "p50": 17,
+      "p95": 55,
+      "p99": 56,
+      "max": 56
+    },
+    "free_memory_kib": {
+      "n": 20,
+      "p50": 27021952,
+      "p95": 27157704,
+      "p99": 27182340,
+      "max": 27182340
+    }
+  },
+  "existing_public_health": {
+    "loopback_http": {
+      "connect_ms": {
+        "n": 30,
+        "p50": 0.231,
+        "p95": 10.423,
+        "p99": 17.124
+      },
+      "tls_ms": null,
+      "request_first_body_byte_ms": {
+        "n": 30,
+        "p50": 1.951,
+        "p95": 2.801,
+        "p99": 2.893
+      }
+    },
+    "lan_interface_http": {
+      "connect_ms": {
+        "n": 30,
+        "p50": 0.263,
+        "p95": 10.709,
+        "p99": 17.758
+      },
+      "tls_ms": null,
+      "request_first_body_byte_ms": {
+        "n": 30,
+        "p50": 1.641,
+        "p95": 2.575,
+        "p99": 3.506
+      }
+    },
+    "tls": "Existing Caddy certificate validation failed because the served leaf was expired. No private TLS service is deployed."
+  },
+  "limitations": [
+    "No remote MacBook path or physical device measurement",
+    "No presented-frame or real-media evidence",
+    "No host reboot or backup restore test",
+    "No OS cache flush or storage saturation test",
+    "Synthetic test binds remain on B: pending verified cleanup"
+  ]
+}

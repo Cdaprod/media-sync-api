@@ -151,6 +151,17 @@ def main():
             assert request("HEAD", url, read)[0] == 200
             assert request("GET", url, dict(read, Range="bytes=999999999-"))[0] == 416
             assert request("GET", url, dict(read, Range="bytes=0-1", **{"If-Range": '"old"'}))[0] == 200
+            for _ in range(20):
+                interrupted = connection()
+                interrupted.request("GET", url, headers=read)
+                response = interrupted.getresponse()
+                etag = response.getheader("ETag")
+                first = response.read(65536)
+                response.close()
+                interrupted.close()
+                status, _, rest = request("GET", url, dict(read,
+                    Range=f"bytes={len(first)}-", **{"If-Range": etag}))
+                assert status == 206 and first + rest == payload
             ranges, ttfb = [], []
             conn = connection()
             try:
@@ -205,6 +216,7 @@ def main():
                 "upload_mib_s": round(12 / (resume_ms/1000), 3),
                 "restart_resume": True, "invalid_tls_rejected": True, "scopes_verified": True,
                 "cross_process_writer_lock": True,
+                "interrupted_read_resume": True,
                 "allocated_bytes_estimate": allocated, "storage_amplification_estimate": round(allocated/len(payload), 4),
                 "range_payload_transfer_amplification": 1.0, "server_rss": rss.split(":", 1)[1].strip(),
                 "current_server_cpu_seconds": round(server_cpu, 3),
