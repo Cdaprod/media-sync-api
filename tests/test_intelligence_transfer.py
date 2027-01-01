@@ -57,6 +57,24 @@ def test_reject_uncoordinated_or_duplicate_inventory(tmp_path):
         transfer.validate_manifest(manifest)
 
 
+def test_discovery_requires_unique_declared_export(tmp_path, monkeypatch):
+    monkeypatch.setattr(client.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(client.tempfile, "gettempdir", lambda: str(tmp_path / "temp"))
+    root = tmp_path / ".local/share/BlackBox-export"
+    root.parent.mkdir(parents=True)
+    make_fixture(root)
+    manifest_path = root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["files"][0]["bytes"] = 2 * 1024**2
+    manifest_path.write_text(json.dumps(manifest))
+    assert client.discover_frozen() == root
+    other = root.parent / "BlackBox-other"
+    other.mkdir()
+    (other / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="unique"):
+        client.discover_frozen()
+
+
 def test_private_tls_intake_round_trip(tmp_path):
     pytest.importorskip("cryptography")
     from cryptography import x509

@@ -12,7 +12,9 @@ import json
 import os
 import re
 import ssl
+import sqlite3
 import subprocess
+import tempfile
 import urllib.request
 import urllib.error
 from pathlib import Path, PurePosixPath
@@ -103,6 +105,48 @@ def file_hash(path):
     return h.hexdigest()
 
 
+def discover_frozen():
+    """Find one explicitly declared export in bounded BlackBox-owned locations."""
+    bases = [Path.home() / ".local/share", Path.home() / "Library/Application Support",
+             Path.home() / "Library/Caches", Path(tempfile.gettempdir())]
+    matches, seen = [], set()
+    for base in bases:
+        try:
+            children = list(base.iterdir())
+        except OSError:
+            continue
+        for child in children:
+            if (not child.name.lower().startswith(("blackbox", "intelligence", "media-store"))
+                    or child.is_symlink() or not child.is_dir()):
+                continue
+            for parent, dirs, files in os.walk(child, followlinks=False):
+                p = Path(parent)
+                if len(p.relative_to(child).parts) > 4:
+                    dirs[:] = []
+                    continue
+                dirs[:] = [d for d in dirs if not (p / d).is_symlink() and d not in {"node_modules", ".git", ".venv"}]
+                if "manifest.json" not in files:
+                    continue
+                manifest_path = p / "manifest.json"
+                if manifest_path in seen:
+                    continue
+                seen.add(manifest_path)
+                try:
+                    if manifest_path.is_symlink() or manifest_path.stat().st_size > 4 * 1024**2:
+                        continue
+                    m = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    roles = {e.get("role") for e in m.get("files", [])}
+                    if (m.get("schema") == 1 and m.get("consistency_method") == "coordinated-frozen-export"
+                            and {"sqlite", "vector", "evidence", "manifest"} <= roles
+                            and sum(e.get("bytes", 0) for e in m["files"]) > 1024**2):
+                        matches.append(p)
+                except (OSError, ValueError, TypeError, AttributeError):
+                    continue
+    if len(matches) != 1:
+        raise ValueError("A unique coordinated frozen export is required")
+    return matches[0]
+
+
 def send(root, origin, directory):
     origin = origin_url(origin)
     state = Path(directory).expanduser()
@@ -113,6 +157,8 @@ def send(root, origin, directory):
     entries = manifest["files"]
     if not 1 <= len(entries) <= 10000 or not {"sqlite", "vector", "evidence", "manifest"} <= {e["role"] for e in entries}:
         raise ValueError("Incomplete inventory")
+    if sum(e["bytes"] for e in entries) + (root / "manifest.json").stat().st_size > 50 * 1024**3:
+        raise ValueError("Export exceeds approved intake ceiling")
     token = (state / "backup-token").read_text(encoding="ascii")
     context = ssl.create_default_context(cafile=str(state / "ca.pem"))
     headers = {"Authorization": "Bearer " + token}
@@ -124,6 +170,10 @@ def send(root, origin, directory):
         path = root.joinpath(*rel.parts)
         if path.is_symlink() or root not in path.resolve().parents or path.stat().st_size != entry["bytes"] or file_hash(path) != entry["sha256"]:
             raise ValueError("Export changed")
+        if entry["role"] == "sqlite":
+            with sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True) as db:
+                if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                    raise ValueError("Frozen SQLite integrity failed")
         files.append(path)
     files.append(root / "manifest.json")
     for path in files:
@@ -148,9 +198,12 @@ def main():
     parser.add_argument("--directory", required=True)
     parser.add_argument("--ca-sha256")
     parser.add_argument("--root")
+    parser.add_argument("--discover-frozen", action="store_true")
     args = parser.parse_args()
     if args.action == "send":
-        result = send(args.root, args.origin, args.directory)
+        if bool(args.root) == args.discover_frozen:
+            parser.error("Provide exactly one of --root or --discover-frozen")
+        result = send(discover_frozen() if args.discover_frozen else args.root, args.origin, args.directory)
     else:
         result = enroll(args.action, args.origin, args.ca_sha256 or "", args.directory)
     print(json.dumps(result))
