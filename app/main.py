@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.compose import router as compose_router
+from app.api.blackbox_objects import router as blackbox_objects_router
 from app.api.compose import shutdown_compose_jobs
 from app.api.connect import router as connect_router
 from app.api.connect_device import router as connect_device_router
@@ -113,6 +114,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     application.include_router(projects_router)
+    application.include_router(blackbox_objects_router)
     application.include_router(media_api_router)
     application.include_router(assets_bulk_router)
     application.include_router(global_media_router)

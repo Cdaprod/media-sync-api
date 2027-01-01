@@ -1,3 +1,9 @@
+### Latest Implementation Notes (2026-12-31)
+- Added an opt-in private BlackBox object API with separate read/write credentials,
+  volume identity checks, bounded resumable uploads and verified range delivery.
+  Public source roots cannot overlap the private volume. See README for setup;
+  existing deployments remain disabled until explicitly configured.
+
 ### Latest Implementation Notes (2026-04-06)
 - Render-layer continuity follow-up: `FocusTransitionOrchestrator.closeFocusTransition` now retains the mounted proxy renderer tree on close (opacity/pointer suppression only) instead of unmounting, enabling same-asset close/open reuse of the active proxy subtree.
 - `useVideoOwnershipHandoff` now returns poster-threaded state (`hasPoster`, `posterShown`, `posterUrl`), and `ExplorerApp` threads those values onto active proxy card/video datasets for render-lane visibility/debug authority.
