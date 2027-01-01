@@ -1,4 +1,5 @@
 import hashlib
+import json
 from collections import namedtuple
 
 import pytest
@@ -24,11 +25,12 @@ def private_store(tmp_path, monkeypatch):
     monkeypatch.setenv("BLACKBOX_OBJECT_MAX_BYTES", str(1024**3))
     monkeypatch.setenv("BLACKBOX_OBJECT_READ_SHA256", sha(b"reader"))
     monkeypatch.setenv("BLACKBOX_OBJECT_WRITE_SHA256", sha(b"writer"))
+    monkeypatch.setattr(store, "_is_mountpoint", lambda _: True)
     usage = namedtuple("Usage", "total used free")
     monkeypatch.setattr(store.shutil, "disk_usage", lambda _: usage(100*1024**3, 0, 100*1024**3))
     app = FastAPI()
     app.include_router(store.router)
-    return TestClient(app), root
+    return TestClient(app, base_url="https://testserver"), root
 
 
 READ = {"Authorization": "Bearer reader"}
@@ -108,3 +110,60 @@ def test_symlink_objects_are_never_read(private_store, tmp_path):
     elsewhere.write_bytes(data)
     (objects / (digest + ".mp4")).symlink_to(elsewhere)
     assert client.get("/api/blackbox/v1/objects/" + digest, headers=READ).status_code == 503
+
+
+def test_mount_tls_and_rotation(private_store, monkeypatch, tmp_path):
+    client, root = private_store
+    url = "/api/blackbox/v1/capacity"
+    assert client.get("http://testserver" + url, headers=READ).status_code == 403
+    monkeypatch.setattr(store, "_is_mountpoint", lambda _: False)
+    assert client.get(url, headers=READ).status_code == 503
+    monkeypatch.setattr(store, "_is_mountpoint", lambda _: True)
+    policy = tmp_path / "credentials.json"
+    monkeypatch.setenv("BLACKBOX_OBJECT_CREDENTIAL_FILE", str(policy))
+    policy.write_text(json.dumps({"read": [sha(b"reader"), sha(b"next")], "write": [sha(b"writer")]}))
+    assert client.get(url, headers=READ).status_code == 200
+    assert client.get(url, headers={"Authorization": "Bearer next"}).status_code == 200
+    policy.write_text(json.dumps({"read": [sha(b"next")], "write": [sha(b"writer")]}))
+    assert client.get(url, headers=READ).status_code == 401
+    policy.write_text(json.dumps({"read": [sha(b"next")], "write": [sha(b"next")]}))
+    assert client.get(url, headers={"Authorization": "Bearer next"}).status_code == 404
+
+
+def test_interrupted_publication_recovers_and_quarantines(private_store):
+    client, root = private_store
+    data = b"recover after final write"
+    digest = sha(data)
+    assert put(client, digest, data[:4], 0, len(data)).status_code == 200
+    # Simulate a crash after the final write but before publication.
+    (root / ".partial" / (digest + ".part")).write_bytes(data)
+    status = client.get("/api/blackbox/v1/uploads/" + digest, headers=WRITE)
+    assert status.json()["complete"]
+    assert client.get("/api/blackbox/v1/objects/" + digest, headers=READ).content == data
+    bad = sha(b"expected")
+    assert put(client, bad, b"incorrect", 0, 9).status_code == 422
+    assert len(list((root / ".quarantine").glob("*.part"))) == 1
+    assert put(client, bad, b"expected", 0, 8).json()["complete"]
+
+
+def test_upload_length_lock_and_reserve(private_store, monkeypatch):
+    client, root = private_store
+    data = b"123456789"
+    digest = sha(data)
+    assert put(client, digest, data[:3], 0, len(data)).status_code == 200
+    assert put(client, digest, data[3:4], 3, len(data) + 1).status_code == 409
+    with store._writer_lock(root):
+        assert put(client, digest, data[3:], 3, len(data)).status_code == 409
+    monkeypatch.setenv("BLACKBOX_OBJECT_RESERVE_BYTES", str(101 * 1024**3))
+    assert client.get("/api/blackbox/v1/capacity", headers=READ).json()["pressure"] == "full"
+    assert put(client, digest, data[3:], 3, len(data)).status_code == 507
+
+
+def test_reservations_prevent_overcommit(private_store, monkeypatch):
+    client, _ = private_store
+    monkeypatch.setenv("BLACKBOX_OBJECT_MAX_BYTES", "4096")
+    assert put(client, sha(b"a" * 3900), b"a", 0, 3900).status_code == 200
+    capacity = client.get("/api/blackbox/v1/capacity", headers=READ).json()
+    assert capacity["reserved_bytes"] == 3899
+    assert capacity["pressure"] == "high"
+    assert put(client, sha(b"b" * 300), b"b", 0, 300).status_code == 507

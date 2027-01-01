@@ -1,3 +1,19 @@
+## MEDIA-STORE-01
+
+Preserve the private canonical object origin contract in
+`docs/contracts/blackbox-object-v1.md`. BlackBox owns source revisions,
+representation manifests and end-user authorization. This repository owns
+immutable derivative bytes and authenticated range delivery. Do not add
+PhotoKit acquisition, a second catalog or a retrieval ledger here.
+
+Use isolated synthetic fixtures for qualification. Keep the public application
+separate from the private TLS listener and verify the host volume identity
+before any future activation. Production deployment, private-media transfer,
+network or credential exposure changes and durable eviction require separate
+owner authorization. Never change BlackBox retrieval budgets. Coordinate
+contract changes through issue #179 and BlackBox issue #68. Record exact
+revisions and test evidence in Handoff when the project is registered.
+
 ### Latest Implementation Notes (2026-12-31)
 - Added an opt-in private BlackBox object API with separate read/write credentials,
   volume identity checks, bounded resumable uploads and verified range delivery.

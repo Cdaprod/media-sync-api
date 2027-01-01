@@ -1,0 +1,51 @@
+# Preparation template. Activation requires owner approval and a host volume guard.
+services:
+  blackbox-origin:
+    image: ${BLACKBOX_ORIGIN_IMAGE:?immutable image digest required}
+    command:
+      - uvicorn
+      - app.private_blackbox:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "9443"
+      - --ssl-certfile
+      - /run/blackbox-tls/cert.pem
+      - --ssl-keyfile
+      - /run/blackbox-tls/key.pem
+      - --no-proxy-headers
+      - --no-access-log
+    user: "10001:10001"
+    read_only: true
+    init: true
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      BLACKBOX_OBJECT_ROOT: /data/blackbox
+      BLACKBOX_OBJECT_STORE_ID: ${BLACKBOX_STORE_ID:?store identity required}
+      BLACKBOX_OBJECT_CREDENTIAL_FILE: /run/blackbox-auth/policy.json
+      BLACKBOX_OBJECT_MAX_BYTES: ${BLACKBOX_MAX_BYTES:?approved ceiling required}
+      BLACKBOX_OBJECT_RESERVE_BYTES: ${BLACKBOX_RESERVE_BYTES:?approved reserve required}
+    ports:
+      - "${BLACKBOX_PRIVATE_BIND_IP:?approved private interface required}:9443:9443"
+    volumes:
+      - type: bind
+        source: ${BLACKBOX_HOST_ROOT:?verified private directory required}
+        target: /data/blackbox
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BLACKBOX_AUTH_DIRECTORY:?credential policy directory required}
+        target: /run/blackbox-auth
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BLACKBOX_TLS_DIRECTORY:?TLS directory required}
+        target: /run/blackbox-tls
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /tmp

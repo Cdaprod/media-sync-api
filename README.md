@@ -184,31 +184,12 @@ This separation is intentional:
 
 ### Private BlackBox representation store (optional)
 
-The BlackBox object routes are disabled by default. They do not use the public
-project tree or register a source. Before enabling them, provision a separate
-private volume, verify the host and container refer to the same physical disk,
-and place its unique ID in `.blackbox-storage-id` at the volume root. Mount it
-only into the intended service. Do not register the volume or its ancestors as
-media-sync sources.
-
-Configure `BLACKBOX_OBJECT_ROOT` to the absolute container path,
-`BLACKBOX_OBJECT_STORE_ID` to the marker value, `BLACKBOX_OBJECT_MAX_BYTES` to
-an approved ceiling (at most 20 GiB), and `BLACKBOX_OBJECT_READ_SHA256` and
-`BLACKBOX_OBJECT_WRITE_SHA256` to SHA-256 digests of distinct high-entropy
-service tokens. Supply tokens through the existing secret mechanism; never
-commit them. Keep at least 5 GiB free. Serve the API only through an approved
-authenticated TLS boundary; the existing LAN HTTP endpoint is not suitable for
-these credentials. Do not change the running deployment as part of a code review.
-
-`GET /api/blackbox/v1/capacity` uses the read token. The write token permits
-`GET` and `PUT /api/blackbox/v1/uploads/{sha256}`. Upload in contiguous chunks
-of at most 4 MiB with `Upload-Offset`, `Upload-Length`, and `Content-Length`;
-query the offset to resume. Objects are limited to 256 MiB and become visible
-only after a full digest check and atomic publication. The read token permits
-`GET` and `HEAD /api/blackbox/v1/objects/{sha256}`, including single byte ranges,
-ETags and `416` responses. No route deletes published objects. Test with isolated
-storage and verify the mount identity, scope isolation, capacity and rollback
-before any separately authorized private media transfer.
+The private origin runs as a separate TLS listener using the same codebase.
+The public application does not mount its routes. The
+[versioned contract](docs/contracts/blackbox-object-v1.md) defines the protocol
+and [commissioning guide](docs/MEDIA-STORE-01.md) covers verification, migration
+and rollback. The [Compose example](docker/blackbox-origin.compose.example.yaml)
+is a preparation template and requires separate production authorization.
 
 - `GET /api/projects` – list projects (includes `upload_url` for browser uploads)
 - `POST /api/projects` – create project `{ "name": "Label", "notes": "optional" }` (auto-prefixes to `P{n}-Label`)
