@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "source_revision": "40047724254d844752ad551ad6311d98535b9c2c",
+  "image_id": "sha256:d5d0dea6376cd4b541768c01699d13cadb4ae148727ef95e884d6ea254a3e8d7",
+  "image_archive_sha256": "7ac6f160ad5337fb86e59ca7829ea7aa67fdf715ccb0dff79dec04b8ed16900e",
+  "image_archive_bytes": 62535168,
+  "source_archive_sha256": "fc583cf27823192aeb7fc79e74fbfe57ce6d9fdc65a7ebd5740efa85f956bfa3",
+  "artifact_name": "blackbox-origin-image.tar",
+  "runtime_uid": 10001,
+  "tests": {
+    "focused_pytest_passed": 8,
+    "synthetic_tls": {
+      "evidence": "synthetic, isolated Docker TLS loopback and host bind; no remote client",
+      "conditions": {
+        "payload_bytes": 16777216,
+        "range_bytes": 262144,
+        "parallel_readers": 8,
+        "tls": "validated localhost test CA"
+      },
+      "connect_ms": {
+        "n": 30,
+        "p50": 0.048,
+        "p95": 0.067,
+        "p99": 0.077
+      },
+      "tls_handshake_ms": {
+        "n": 30,
+        "p50": 1.392,
+        "p95": 1.5,
+        "p99": 1.874
+      },
+      "cold_first_range_ms": 15.858,
+      "warm_range_ms": {
+        "n": 80,
+        "p50": 12.294,
+        "p95": 14.628,
+        "p99": 57.724
+      },
+      "warm_first_body_byte_read_ms": {
+        "n": 80,
+        "p50": 12.044,
+        "p95": 14.017,
+        "p99": 20.496
+      },
+      "sequential_ms": {
+        "n": 3,
+        "p50": 124.716,
+        "p95": 130.994,
+        "p99": 130.994
+      },
+      "sequential_mib_s": 128.334,
+      "parallel_64_ranges_ms": 361.303,
+      "parallel_mib_s": 44.284,
+      "initial_chunk_ms": 103.792,
+      "resume_remaining_ms": 463.886,
+      "upload_mib_s": 25.868,
+      "restart_resume": true,
+      "invalid_tls_rejected": true,
+      "scopes_verified": true,
+      "cross_process_writer_lock": true,
+      "interrupted_read_resume": true,
+      "allocated_bytes_estimate": 16777216,
+      "storage_amplification_estimate": 1,
+      "range_payload_transfer_amplification": 1,
+      "server_rss": "97860 kB",
+      "current_server_cpu_seconds": 2.99,
+      "prior_server_cpu_seconds": 1.035,
+      "client_cpu_seconds": 2.175
+    }
+  },
+  "status": "Prepared locally. No production deployment or registry publication."
+}
