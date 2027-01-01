@@ -8,4 +8,4 @@ COPY app ./app
 COPY scripts/blackbox_store_audit.py ./scripts/blackbox_store_audit.py
 USER 10001:10001
 EXPOSE 9443
-CMD ["uvicorn", "app.private_blackbox:app", "--host", "0.0.0.0", "--port", "9443", "--no-proxy-headers", "--no-access-log"]
+CMD ["uvicorn", "app.private_blackbox:app", "--host", "0.0.0.0", "--port", "9443", "--ssl-certfile", "/run/blackbox-tls/cert.pem", "--ssl-keyfile", "/run/blackbox-tls/key.pem", "--no-proxy-headers", "--no-access-log"]
