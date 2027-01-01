@@ -43,3 +43,20 @@ validation. Verify the origin identity and scoped access before using the
 existing durable-representation workflow. The enrollment process does not
 authorize original acquisition, change retrieval budgets, or commit catalog
 references.
+
+## Authenticated range measurement
+
+After enrollment, run the read-only benchmark on the authorized gateway with
+its existing private read credential and pinned CA configuration. Supply a
+locally verified BlackBox representation manifest containing `digest` and
+`size`. Do not send the manifest or command arguments to public logs.
+
+```sh
+python3 -m scripts.benchmark_private_representation --manifest "$PRIVATE_MANIFEST" --byte-budget 8388608
+```
+
+The bounded test reports aggregate range first-byte and completion latency,
+sequential range payload throughput and four-reader results. It measures
+payload amplification, not wire overhead or presented frames. OS caches are
+not flushed. Compare direct delivery with the existing MacBook cache using
+BlackBox playback QoE instrumentation.
