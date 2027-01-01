@@ -33,6 +33,7 @@ distinct. A write token cannot read objects and a read token cannot upload.
 | Method and path | Scope | Result |
 | --- | --- | --- |
 | GET /capacity | read | Store ID, logical use, estimated allocated bytes, ceiling, reserve, free, reserved and available bytes, maximum object size and pressure |
+| GET /metrics | read | Process-local HTTP duration histograms, counts and body bytes with bounded route labels |
 | GET /uploads/{sha256} | write | Store ID, current offset and completion state |
 | PUT /uploads/{sha256} | write | Store ID, acknowledged offset and completion state |
 | HEAD /objects/{sha256} | read | Size, strong ETag, store ID and range support |
@@ -74,6 +75,12 @@ alone cannot prove the physical disk identity. Monitor pressure and aggregate
 latency, bytes, errors and retries without recording tokens or object IDs.
 The private listener disables access logs. Any approved proxy must redact paths
 and authorization headers as well.
+
+The metrics endpoint uses OpenTelemetry HTTP attribute and instrument names.
+It exposes process-local aggregates, resets on restart and has no external
+exporter. Route labels use templates and never contain object identifiers.
+Durations include streaming time. Interrupted responses are identified
+separately. BlackBox records presented-frame and playback QoE independently.
 
 Rotate by atomically replacing the policy file in its mounted directory.
 The JSON has separate `read` and `write` arrays of SHA-256 token hashes.

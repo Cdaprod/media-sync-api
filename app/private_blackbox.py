@@ -3,10 +3,12 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from app.api.blackbox_objects import redact_private_access_logs, router
+from app.blackbox_telemetry import BlackBoxTelemetry
 
 redact_private_access_logs()
 app = FastAPI(title="Private representation origin", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(router)
+app.add_middleware(BlackBoxTelemetry)
 
 
 @app.middleware("http")

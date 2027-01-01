@@ -25,6 +25,7 @@ from starlette.background import BackgroundTask
 
 from app.config import Settings
 from app.api.media import _resolve_range
+from app.blackbox_telemetry import aggregates
 
 router = APIRouter(prefix="/api/blackbox/v1", tags=["private BlackBox objects"])
 SHA = re.compile(r"^[0-9a-f]{64}$")
@@ -271,6 +272,12 @@ def capacity(request: Request):
                          "pressure": pressure,
                          "available_bytes": available},
                         headers={"Cache-Control": "no-store"})
+
+
+@router.get("/metrics")
+def metrics(request: Request):
+    _config(request, "read")
+    return JSONResponse(aggregates.snapshot(), headers={"Cache-Control": "private, no-store"})
 
 
 def _sync_directory(path: Path):

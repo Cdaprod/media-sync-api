@@ -167,3 +167,16 @@ def test_reservations_prevent_overcommit(private_store, monkeypatch):
     assert capacity["reserved_bytes"] == 3899
     assert capacity["pressure"] == "high"
     assert put(client, sha(b"b" * 300), b"b", 0, 300).status_code == 507
+
+
+def test_private_metrics_are_scoped_and_redacted(private_store):
+    from app.private_blackbox import app
+    client = TestClient(app, base_url="https://testserver")
+    digest = sha(b"private fixture")
+    assert client.get("/api/blackbox/v1/objects/" + digest, headers=READ).status_code == 404
+    assert client.get("/api/blackbox/v1/metrics", headers=WRITE).status_code == 401
+    response = client.get("/api/blackbox/v1/metrics", headers=READ)
+    assert response.status_code == 200
+    assert digest not in response.text and "Bearer" not in response.text
+    assert any(row["http.route"] == "/api/blackbox/v1/objects/{sha256}"
+               and row["http.response.status_code"] == 404 for row in response.json()["series"])
