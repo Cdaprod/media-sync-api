@@ -1,0 +1,47 @@
+{
+  "evidence": "Production private origin, synthetic object, measured from desktop host",
+  "image_source": "fbeeb950c95862b7dce3de8c04406f623ec50101",
+  "image_id": "sha256:73ae979bd8928baf21c3c100783403b87929a34e51c3b1a2164bde4469fec996",
+  "volume": {
+    "filesystem": "NTFS",
+    "bus": "NVMe",
+    "health": "Healthy",
+    "total_bytes": 1000203087872,
+    "free_bytes_at_preflight": 885594124288,
+    "pilot_ceiling_bytes": 21474836480,
+    "reserve_bytes": 107374182400
+  },
+  "checks": {
+    "tls_and_store_identity": true,
+    "synthetic_publish_and_range": true,
+    "guarded_container_restart": true,
+    "guarded_startup_task_exit_code": 0,
+    "public_service_unchanged": true,
+    "real_media_transferred": false,
+    "mac_lan_verified": false,
+    "host_reboot_verified": false,
+    "intelligence_restore_verified": false,
+    "physical_client_verified": false
+  },
+  "benchmark": {
+    "conditions": "4 KiB ranges of one 64 KiB synthetic object, OS cache not flushed",
+    "cold_connection_tls_ms": {"n": 50, "p50": 3.729, "p95": 13.673, "p99": 13.862},
+    "cold_connection_range_first_byte_ms": {"n": 50, "p50": 13.764, "p95": 15.163, "p99": 15.524},
+    "warm_connection_range_first_byte_ms": {"n": 50, "p50": 13.623, "p95": 14.924, "p99": 16.166},
+    "four_reader_range_first_byte_ms": {"n": 50, "p50": 21.127, "p95": 25.577, "p99": 27.421},
+    "four_reader_payload_mib_per_s": 0.527,
+    "host_disk_range_ms": {"n": 50, "p50": 0.072, "p95": 0.127, "p99": 0.211},
+    "all_ranges_verified": true
+  },
+  "protocol_qualification": {
+    "anonymous_and_cross_scope_denied": true,
+    "head_416_if_range_and_resume_verified": true,
+    "repeat_benchmark_ms": {
+      "cold_tls": {"n": 50, "p50": 3.837, "p95": 14.108, "p99": 14.267},
+      "cold_range_first_byte": {"n": 50, "p50": 13.59, "p95": 15.843, "p99": 16.835},
+      "warm_range_first_byte": {"n": 50, "p50": 13.291, "p95": 14.368, "p99": 16.827},
+      "four_reader_first_byte": {"n": 50, "p50": 23.362, "p95": 35.224, "p99": 39.771},
+      "host_disk_range": {"n": 50, "p50": 0.071, "p95": 0.091, "p99": 0.145}
+    }
+  }
+}

@@ -107,3 +107,23 @@ if ($LASTEXITCODE -ne 0) { throw 'Private origin stop failed' }
 The [isolated rollback test](qualification/MEDIA-STORE-01-rollback.json)
 verified cross-image object and range compatibility. A production cutover,
 host reboot and backup restore still require owner-controlled qualification.
+
+## Guarded desktop recovery
+
+The desktop commissioning uses a limited-user scheduled task named
+`BlackBox-MEDIA-STORE-01-Origin` at logon and every five minutes. It runs
+`start_blackbox_origin.ps1` from the protected runtime directory. The script
+checks the physical volume, marker, public-root separation and immutable image
+before starting the private container. Docker Desktop must be available in
+the logged-in user's session. A successful task run does not prove host
+reboot recovery. The container itself has automatic restart disabled.
+
+For rollback, disable the guarded task before stopping the private service.
+Keep the canonical volume and all local copies. The existing public service
+remains untouched. Record any recovery test in the linked checkpoint.
+
+The [desktop commissioning receipt](qualification/MEDIA-STORE-01-production-desktop.json)
+contains synthetic measurements and explicit limits on their interpretation.
+The [enrollment procedure](MEDIA-STORE-01-enrollment.md) describes the temporary
+pinned TLS exchange. MacBook playback and real-media migration require separate
+evidence from the BlackBox workstream.

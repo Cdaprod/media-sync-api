@@ -1,0 +1,39 @@
+# Private origin enrollment
+
+The desktop temporarily serves the public CA and accepts RSA public keys on
+the private LAN interface. It never sends plaintext tokens through this
+listener. An operator approves one key after comparing its SHA-256 fingerprint
+with the independently authenticated MacBook workstream. The encrypted bundle
+is available only for that key. Keep all tokens, store IDs, media identifiers
+and authenticated URLs out of GitHub and Handoff.
+
+The temporary listener expires automatically. Use the current linked Handoff
+checkpoint for the private listener address and public CA fingerprint. Run
+these commands on the MacBook in a private directory with mode 0700. OpenSSL
+with RSA OAEP SHA-256 support is required.
+
+```sh
+python3 scripts/blackbox_enrollment.py request \
+  --origin "$ENROLLMENT_ORIGIN" --ca-sha256 "$CA_SHA256" \
+  --directory "$PRIVATE_ENROLLMENT_DIRECTORY"
+```
+
+Record only the resulting public-key fingerprint in the linked Handoff
+checkpoint. The desktop operator verifies it against the MacBook workstream
+and approves it locally with `scripts/approve_blackbox_enrollment.ps1`.
+After approval, run the following on the MacBook.
+
+```sh
+python3 scripts/blackbox_enrollment.py receive \
+  --origin "$ENROLLMENT_ORIGIN" --ca-sha256 "$CA_SHA256" \
+  --directory "$PRIVATE_ENROLLMENT_DIRECTORY"
+```
+
+The resulting `credentials.json` is created with mode 0600. Install its
+values through the existing BlackBox server secret configuration without
+logging them. The client removes its temporary RSA private key after a
+successful receive. Keep the CA in the private server configuration for TLS
+validation. Verify the origin identity and scoped access before using the
+existing durable-representation workflow. The enrollment process does not
+authorize original acquisition, change retrieval budgets, or commit catalog
+references.
