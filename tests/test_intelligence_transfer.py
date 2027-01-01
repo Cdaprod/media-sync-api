@@ -12,6 +12,7 @@ import pytest
 
 from scripts import intelligence_transfer as transfer
 from scripts import intelligence_transfer_client as client
+from scripts import intelligence_send_frozen as sender
 from scripts.intelligence_snapshot import digest
 from scripts.qualify_intelligence_snapshot import make_fixture
 
@@ -75,7 +76,8 @@ def test_discovery_requires_unique_declared_export(tmp_path, monkeypatch):
         client.discover_frozen()
 
 
-def test_private_tls_intake_round_trip(tmp_path):
+@pytest.mark.parametrize("send", [client.send, sender.send])
+def test_private_tls_intake_round_trip(tmp_path, send):
     pytest.importorskip("cryptography")
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
@@ -130,7 +132,7 @@ def test_private_tls_intake_round_trip(tmp_path):
         with pytest.raises(urllib.error.HTTPError) as error:
             urllib.request.urlopen(req, context=ssl.create_default_context(cafile=str(cert_path)))
         assert error.value.code == 401
-        result = client.send(export, origin, state)
+        result = send(export, origin, state)
         assert result["sealed"] and result["files"] == 4
         process.join(10)
         assert not process.is_alive() and process.exitcode == 0
