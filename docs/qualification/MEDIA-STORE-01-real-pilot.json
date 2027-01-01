@@ -1,0 +1,17 @@
+{
+  "evidence": "Desktop read-only full SHA256 audit before and after guarded private-container restart",
+  "mac_workstream_reported_real_derivatives": 18,
+  "synthetic_probe_objects": 1,
+  "objects_before": 19,
+  "objects_after": 19,
+  "verified_after": 19,
+  "logical_bytes_after": 205134982,
+  "corrupt_after": 0,
+  "partial_after": 0,
+  "orphan_sessions_after": 0,
+  "quarantined_after": 0,
+  "inconsistent_sessions_after": 0,
+  "guarded_container_recovery": true,
+  "host_reboot_verified": false,
+  "physical_client_presentation_verified": false
+}
