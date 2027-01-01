@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
 
 from app.api.compose import router as compose_router
 from app.api.blackbox_objects import redact_private_access_logs
@@ -33,6 +34,7 @@ from app.api.nodes import router as nodes_router
 from app.api.projects import router as projects_router
 from app.api.recordings import router as recordings_router
 from app.api.sources import router as sources_router
+from app.api.source_media import router as source_media_router
 from app.api.upload import router as upload_router
 from app.api.reindex import all_router as reindex_all_router
 from app.api.reindex import router as reindex_router
@@ -46,6 +48,29 @@ BASE_PATH = Path(__file__).resolve().parent.parent
 PUBLIC_DIR = BASE_PATH / "public"
 INDEX_FILE = PUBLIC_DIR / "index.html"
 PLAYER_FILE = PUBLIC_DIR / "player.html"
+
+
+class PrivateSourceCachePolicy:
+    """Apply private cache headers without wrapping streaming responses."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get("path", "")
+        if scope["type"] != "http" or not path.startswith((
+            "/api/source-media/", "/api/source-session", "/api/projects", "/api/sources", "/api/library"
+        )):
+            return await self.app(scope, receive, send)
+
+        async def private_send(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers["Cache-Control"] = "private, no-store"
+                headers.append("Vary", "Authorization, Cookie")
+            await send(message)
+
+        await self.app(scope, receive, private_send)
 
 
 def _configure_logging() -> None:
@@ -114,12 +139,14 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    application.add_middleware(PrivateSourceCachePolicy)
     application.include_router(projects_router)
     application.include_router(media_api_router)
     application.include_router(assets_bulk_router)
     application.include_router(global_media_router)
     application.include_router(registry_router)
     application.include_router(sources_router)
+    application.include_router(source_media_router)
     application.include_router(upload_router)
     application.include_router(compose_router)
     application.include_router(reindex_router)

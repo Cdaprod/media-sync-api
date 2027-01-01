@@ -18,6 +18,16 @@ The authorized desktop commissioning and its recovery evidence are in
 `docs/MEDIA-STORE-01.md`. Keep credentials and private media identifiers out of
 GitHub and Handoff.
 
+## MEDIA-SOURCE-01
+
+The optional PhotoKit source is a read-only BlackBox gateway adapter. Keep
+filesystem sources and Explorer source-agnostic. Never trigger PhotoKit
+acquisition, change retrieval budgets, copy original media, or give clients
+desktop service credentials. Coordinate the publication contract in
+`docs/contracts/photokit-source-v1.md` with BlackBox issue #68 and Handoff.
+Keep the adapter disabled until the gateway contract and scoped access have
+been qualified. Preserve the active MacBook PLAYBACK-01 workstream.
+
 Keep the original CDA-MACBOOK Handoff MCP runtime authoritative. Use the
 existing authenticated connector and linked BlackBox checkpoint while native
 desktop registration is pending. Do not deploy another Handoff server or

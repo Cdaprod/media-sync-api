@@ -85,6 +85,11 @@ class Settings(BaseModel):
 
     public_origin: str | None = Field(default_factory=lambda: os.getenv("MEDIA_SYNC_PUBLIC_ORIGIN"))
     authority_origin: str | None = Field(default_factory=lambda: os.getenv("MEDIA_SYNC_AUTHORITY_ORIGIN"))
+    photokit_origin: str | None = Field(default_factory=lambda: os.getenv("MEDIA_SYNC_PHOTOKIT_ORIGIN"))
+    photokit_store_id: str | None = Field(default_factory=lambda: os.getenv("MEDIA_SYNC_PHOTOKIT_STORE_ID"))
+    photokit_token_file: Path | None = Field(default_factory=lambda: Path(os.environ["MEDIA_SYNC_PHOTOKIT_TOKEN_FILE"]) if os.getenv("MEDIA_SYNC_PHOTOKIT_TOKEN_FILE") else None)
+    photokit_access_hash_file: Path | None = Field(default_factory=lambda: Path(os.environ["MEDIA_SYNC_PHOTOKIT_ACCESS_HASH_FILE"]) if os.getenv("MEDIA_SYNC_PHOTOKIT_ACCESS_HASH_FILE") else None)
+    photokit_ca_file: Path | None = Field(default_factory=lambda: Path(os.environ["MEDIA_SYNC_PHOTOKIT_CA_FILE"]) if os.getenv("MEDIA_SYNC_PHOTOKIT_CA_FILE") else None)
 
 def ensure_project_root(path: Path) -> None:
     """Ensure the configured project root exists and is a directory."""

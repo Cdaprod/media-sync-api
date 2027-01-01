@@ -1,0 +1,22 @@
+{
+  "evidence": "Synthetic gateway and actual local Chrome, isolated HTTPS",
+  "publication_count": 18,
+  "all_publications_range_checked": true,
+  "pagination_and_new_publication_tested": true,
+  "source_outage_local_browsing_tested": true,
+  "revision_and_store_identity_checks_tested": true,
+  "session_revocation_tested": true,
+  "chrome": {
+    "apple_source_cards": 18,
+    "synthetic_video_frame_presented": true,
+    "seek_seconds": 1.0001,
+    "local_file_frame_presented": true
+  },
+  "production_gateway_verified": false,
+  "real_media_explorer_playback_verified": false,
+  "notes": [
+    "The browser presented one synthetic Apple source video and one synthetic local file.",
+    "All 18 synthetic publications passed HTTP range checks.",
+    "The proposed Mac publication interface and scoped service grant remain pending."
+  ]
+}

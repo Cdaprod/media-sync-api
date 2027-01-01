@@ -11,7 +11,7 @@ import logging
 from pathlib import Path
 from typing import List
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
@@ -56,9 +56,16 @@ class ProjectResponse(BaseModel):
 
 
 @router.get("", response_model=List[ProjectResponse])
-async def list_projects(source: str | None = None) -> List[ProjectResponse]:
+def list_projects(request: Request, source: str | None = None) -> List[ProjectResponse]:
     settings = get_settings()
     registry = SourceRegistry(settings.project_root)
+    runtime = getattr(request.app.state, "runtime", None)
+    adapters = runtime.services.source_adapters if runtime else None
+    remote = adapters.visible_photokit(request) if adapters else None
+    if adapters and adapters.photokit and source == adapters.photokit.name:
+        remote = adapters.require_photokit(request)
+        return [ProjectResponse(name=remote.project, source=remote.name, source_accessible=remote.available(),
+                                index_exists=True, upload_url="", instructions="Read-only BlackBox publications.")]
     try:
         sources = [registry.require(source)] if source else registry.list_enabled()
     except ValueError as exc:
@@ -83,6 +90,9 @@ async def list_projects(source: str | None = None) -> List[ProjectResponse]:
                     instructions="Uploads land in ingest/originals; use /public/index.html for the adapter UI.",
                 )
             )
+    if remote and source is None:
+        projects.append(ProjectResponse(name=remote.project, source=remote.name, source_accessible=remote.available(),
+                                        index_exists=True, upload_url="", instructions="Read-only BlackBox publications."))
     sorted_projects = sorted(projects, key=lambda p: (p.source, p.name))
     logger.info("listed_projects", extra={"count": len(sorted_projects)})
     return sorted_projects

@@ -1999,6 +1999,9 @@
             <div class="meta-line"><span class="kbd">/api/sources</span></div>
           </div>
           <div id="sources" class="sources"></div>
+          <div id="photoSourceControls" style="padding: 12px" hidden>
+            <button id="photoSourceAccess" class="btn" type="button">Connect Apple Photos source</button>
+          </div>
 
           <div class="section-h" style="border-top:1px solid var(--border);">
             <h2>Resolve</h2>
@@ -2062,6 +2065,7 @@
         <div id="mediaGridRoot" class="scroll" data-fx-grid-root="1">
           <div id="mediaGrid" class="grid"></div>
           <div id="mediaList" class="list" style="display:none;"></div>
+          <button id="sourceLoadMore" class="btn" type="button" hidden>Load more</button>
         </div>
       </section>
     </div>
@@ -2136,6 +2140,15 @@
       </div>
     </aside>
 
+    <dialog id="photoSourceDialog">
+      <form id="photoSourceForm">
+        <h3>Apple Photos source access</h3>
+        <label>Explorer access token <input id="photoSourceToken" type="password" autocomplete="off" required></label>
+        <p>Use the Explorer read token. Desktop storage credentials stay on the server.</p>
+        <button class="btn" type="submit">Connect</button>
+        <button class="btn" id="photoSourceCancel" type="button">Cancel</button>
+      </form>
+    </dialog>
     <!-- Toasts -->
     <div class="toasts" id="toasts"></div>
     <div id="sidebarBackdrop" class="backdrop"></div>
@@ -2192,6 +2205,7 @@
       sources: [],
       activeProject: null,   // {name, source, ...}
       media: [],             // items from /media
+      remotePage: null,
       mediaScope: 'project', // project|all
       mockMode: false,
       view: 'grid',          // fx|grid|list
@@ -4652,7 +4666,8 @@
         if (!r.ok) return null;
         return await r.json();
       }catch{
-      return null;
+        return null;
+      }
     }
 
     function buildComposeTimestampName(){
@@ -5152,6 +5167,7 @@
     }
 
     async function loadMedia(){
+      setRemotePage(null);
       if (!state.activeProject){
         state.media = [];
         state.mediaScope = 'project';
@@ -5165,6 +5181,7 @@
         const r = await fetch(`${API}/api/projects/${encodeURIComponent(name)}/media${mediaQuery()}`);
         if (!r.ok) throw new Error('Failed to load media list');
         const payload = await r.json();
+        rememberRemotePage(state.activeProject, payload);
         state.mediaScope = 'project';
         const items = Array.isArray(payload.media) ? payload.media : [];
         state.media = sortMediaByRecent(items);
@@ -5183,6 +5200,7 @@
     }
 
     async function loadAllMedia(){
+      setRemotePage(null);
       state.mediaScope = 'all';
       clearSelectionState();
       state.focused = null;
@@ -5201,6 +5219,7 @@
           const r = await fetch(`${API}/api/projects/${encodeURIComponent(project.name)}/media${query}`);
           if (!r.ok) throw new Error('Failed to load media list');
           const payload = await r.json();
+          rememberRemotePage(project, payload);
           const media = Array.isArray(payload.media) ? payload.media : [];
           media.forEach((item) => {
             items.push({
@@ -5225,6 +5244,92 @@
     // -------------------------
     // Renderers
     // -------------------------
+    function setRemotePage(page){
+      state.remotePage = page;
+      el('sourceLoadMore').hidden = !page;
+    }
+    function rememberRemotePage(project, payload){
+      if (project?.source === 'apple_photos' && payload.next_cursor)
+        setRemotePage({project, cursor:payload.next_cursor});
+    }
+    async function fetchRemotePage(project, cursor){
+      const query = new URLSearchParams({source:project.source});
+      if (cursor) query.set('cursor', cursor);
+      const response = await fetch(API + '/api/projects/' + encodeURIComponent(project.name) + '/media?' + query);
+      if (!response.ok) throw new Error('Apple Photos source unavailable');
+      return response.json();
+    }
+    el('sourceLoadMore').addEventListener('click', async () => {
+      const page = state.remotePage;
+      if (!page) return;
+      const button = el('sourceLoadMore');
+      button.disabled = true;
+      try {
+        const payload = await fetchRemotePage(page.project, page.cursor);
+        if (state.remotePage !== page) return;
+        const known = new Set(state.media.map(item => selectionKey(item)));
+        for (const item of payload.media || []) {
+          if (!known.has(selectionKey(item))) state.media.push(item);
+        }
+        setRemotePage(payload.next_cursor ? {project:page.project, cursor:payload.next_cursor} : null);
+        renderMedia();
+        updateTopCounts();
+      } catch (error) { toast('warn', 'Source', error.message); }
+      finally { button.disabled = false; }
+    });
+    async function checkPhotoSourceAccess(){
+      try {
+        const response = await fetch(API + '/api/source-session/status');
+        if (!response.ok) return;
+        const status = await response.json();
+        el('photoSourceControls').hidden = !status.configured;
+        el('photoSourceAccess').textContent = status.authenticated ? 'Disconnect Apple Photos source' : 'Connect Apple Photos source';
+        el('photoSourceAccess').dataset.connected = status.authenticated ? '1' : '0';
+      } catch (_) { /* Local sources remain available. */ }
+    }
+    el('photoSourceAccess').addEventListener('click', async () => {
+      if (el('photoSourceAccess').dataset.connected === '1') {
+        await fetch(API + '/api/source-session', {method:'DELETE'});
+        if (state.activeProject?.source === 'apple_photos') state.activeProject = null;
+        await checkPhotoSourceAccess();
+        await refreshExplorerData({toastOnSuccess:false});
+      } else {
+        el('photoSourceDialog').showModal();
+      }
+    });
+    el('photoSourceCancel').addEventListener('click', () => el('photoSourceDialog').close());
+    el('photoSourceDialog').addEventListener('close', () => { el('photoSourceToken').value = ''; });
+    el('photoSourceForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const token = el('photoSourceToken').value;
+      try {
+        const response = await fetch(API + '/api/source-session', {method:'POST', headers:{Authorization:'Bearer ' + token}});
+        if (!response.ok) throw new Error('Source access denied');
+        el('photoSourceDialog').close();
+        await checkPhotoSourceAccess();
+        await refreshExplorerData({toastOnSuccess:false});
+      } catch (error) { toast('warn', 'Source', error.message); }
+      finally { el('photoSourceToken').value = ''; }
+    });
+    void checkPhotoSourceAccess();
+    setInterval(async () => {
+      if (document.hidden || el('photoSourceAccess').dataset.connected !== '1') return;
+      const project = state.activeProject?.source === 'apple_photos' ? state.activeProject :
+        (!state.activeProject ? state.projects.find(p => p.source === 'apple_photos') : null);
+      if (!project) return;
+      try {
+        const payload = await fetchRemotePage(project);
+        if (state.activeProject && state.activeProject.source !== 'apple_photos') return;
+        const known = new Set(state.media.map(item => selectionKey(item)));
+        const added = (payload.media || []).filter(item => !known.has(selectionKey(item)));
+        if (added.length) {
+          state.media = sortMediaByRecent([...added, ...state.media]);
+          renderMedia();
+          updateTopCounts();
+        }
+      } catch (_) { /* A disconnected source does not affect local browsing. */ }
+    }, 30000);
+
     function renderSources(){
       const root = el('sources');
       root.innerHTML = '';
@@ -5324,7 +5429,8 @@
 
       items.forEach((it) => {
         const kind = guessKind(it);
-        const title = it.relative_path?.split('/').pop() || it.relative_path || 'unnamed';
+        const title = it.title || it.relative_path?.split('/').pop() || it.relative_path || 'unnamed';
+        const itemSelectable = canSelect && !it.read_only;
         const proj = projectLabel(it);
         const sub = proj ? `${it.relative_path || ''} • ${proj}` : (it.relative_path || '');
         const size = formatBytes(it.size);
@@ -5385,7 +5491,7 @@
                 <div class="asset-ol-tr">
                   <div class="selector sel-ui" title="Select" data-no-preview="1">
                     <span class="sel-shell" data-no-preview="1">
-                      <input type="checkbox" data-select-key="${escapeHtml(selectKey)}" ${state.selected.has(selectKey) ? 'checked':''} aria-label="Select media" ${canSelect ? '' : 'disabled'} />
+                      <input type="checkbox" data-select-key="${escapeHtml(selectKey)}" ${state.selected.has(selectKey) ? 'checked':''} aria-label="Select media" ${itemSelectable ? '' : 'disabled'} />
                       <span class="sel-order" data-no-preview="1" aria-hidden="true"></span>
                     </span>
                   </div>
@@ -5435,7 +5541,7 @@
             <div class="s">${escapeHtml(sub)} • ${escapeHtml(size)} • ${escapeHtml(kind)}</div>
           </div>
           <div class="actions">
-            <input type="checkbox" data-select-key="${escapeHtml(selectKey)}" ${state.selected.has(selectKey) ? 'checked':''} title="Select" ${canSelect ? '' : 'disabled'} />
+            <input type="checkbox" data-select-key="${escapeHtml(selectKey)}" ${state.selected.has(selectKey) ? 'checked':''} title="Select" ${itemSelectable ? '' : 'disabled'} />
             <button class="iconbtn" type="button">Preview</button>
           </div>
         `;
@@ -5491,7 +5597,7 @@
       el('resolveNewName').value = '';
 
       el('uploadCaption').textContent = `Upload to ${p.name}${p.source ? ` (${p.source})` : ''}`;
-      el('uploadBtn').disabled = false;
+      el('uploadBtn').disabled = p.source === 'apple_photos';
 
       renderProjects();
       updateTopCounts();
@@ -5574,6 +5680,7 @@
     }
 
     function toggleSelected(item, { domNode = null } = {}){
+      if (item?.read_only) return;
       if (!item?.relative_path) return;
       const canSelectAcrossProjects = state.activeProject || state.mediaScope === 'all';
       if (!canSelectAcrossProjects) return;

@@ -45,6 +45,12 @@ class PrivateAccessFilter(logging.Filter):
         args = record.args
         if isinstance(args, tuple) and len(args) >= 3 and str(args[2]).startswith("/api/blackbox/"):
             record.args = (*args[:2], "/api/blackbox/[redacted]", *args[3:])
+        elif isinstance(args, tuple) and len(args) >= 3 and (
+            str(args[2]).startswith("/api/source-media/")
+            or "source=apple_photos" in str(args[2])
+            or str(args[2]).startswith("/api/projects/Apple-Photos/")
+        ):
+            record.args = (*args[:2], "/api/[private-source]", *args[3:])
         return True
 
 
