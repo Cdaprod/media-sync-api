@@ -6,8 +6,16 @@
 commissioning. [PLAYBACK-01](https://github.com/Cdaprod/BlackBox-Companion/issues/68)
 owns client qualification and the BlackBox catalog. The
 [v1 contract](contracts/blackbox-object-v1.md) is the interface between them.
-The private listener is prepared for review. Production activation and
-personal-media migration require separate authorization.
+The private desktop origin is active under the owner's commissioning
+authorization. The Mac workstream reported a successful bounded 1/3/all pilot
+of 18 existing verified derivatives. Local copies remain intact. Desktop
+verified all stored objects before and after a guarded container restart.
+See the [real pilot receipt](qualification/MEDIA-STORE-01-real-pilot.json),
+[desktop receipt](qualification/MEDIA-STORE-01-production-desktop.json) and
+[Mac LAN TLS receipt](qualification/MEDIA-STORE-01-mac-lan-tls.json).
+Client presentation, coordinated intelligence restoration and host reboot
+remain unverified. The [intelligence workflow](MEDIA-STORE-01-intelligence-backup.md)
+supports frozen exports into a separate backup namespace.
 
 The MacBook owns authorized acquisition, export, canonical generation,
 manifests, playback orchestration and bounded caches. The desktop owns

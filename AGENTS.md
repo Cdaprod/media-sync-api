@@ -6,13 +6,17 @@ representation manifests and end-user authorization. This repository owns
 immutable derivative bytes and authenticated range delivery. Do not add
 PhotoKit acquisition, a second catalog or a retrieval ledger here.
 
-Use isolated synthetic fixtures for qualification. Keep the public application
-separate from the private TLS listener and verify the host volume identity
-before any future activation. Production deployment, private-media transfer,
-network or credential exposure changes and durable eviction require separate
-owner authorization. Never change BlackBox retrieval budgets. Coordinate
+Use isolated synthetic fixtures by default. Real-media qualification requires
+explicit owner authorization and must retain all existing durable copies.
+Keep the public application separate from the private TLS listener and verify
+the host volume identity before any activation. New production deployments,
+private-media transfers, network or credential changes and durable eviction
+require owner authorization. Never change BlackBox retrieval budgets. Coordinate
 contract changes through issue #179 and BlackBox issue #68. Record exact
 revisions and test evidence in Handoff when the project is registered.
+The authorized desktop commissioning and its recovery evidence are in
+`docs/MEDIA-STORE-01.md`. Keep credentials and private media identifiers out of
+GitHub and Handoff.
 
 ### Latest Implementation Notes (2026-12-31)
 - Added an opt-in private BlackBox object API with separate read/write credentials,
