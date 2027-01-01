@@ -7,6 +7,12 @@ with the independently authenticated MacBook workstream. The encrypted bundle
 is available only for that key. Keep all tokens, store IDs, media identifiers
 and authenticated URLs out of GitHub and Handoff.
 
+Use a certificate chain with subject and authority key identifiers. Python
+3.13 with OpenSSL 3.5 strict verification rejected the initial leaf without
+an authority key identifier. The desktop rotated the leaf using
+`renew_blackbox_tls.ps1` and verified the chain from the MacBook. Keep the
+previous certificate and configuration for rollback.
+
 The temporary listener expires automatically. Use the current linked Handoff
 checkpoint for the private listener address and public CA fingerprint. Run
 these commands on the MacBook in a private directory with mode 0700. OpenSSL

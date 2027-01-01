@@ -19,6 +19,10 @@
     "public_service_unchanged": true,
     "real_media_transferred": false,
     "mac_lan_verified": false,
+    "mac_anonymous_origin_tls_verified": true,
+    "mac_anonymous_origin_status": 401,
+    "mac_pinned_enrollment_tls_verified": true,
+    "mac_authenticated_delivery_verified": false,
     "host_reboot_verified": false,
     "intelligence_restore_verified": false,
     "physical_client_verified": false
