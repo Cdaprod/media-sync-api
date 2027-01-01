@@ -155,6 +155,10 @@ authorize eviction.
 
 ## Production commissioning plan
 
+The owner authorized the bounded desktop pilot. The current receipts above
+record the completed steps. Apply this procedure to future changes within
+their own authorization scope.
+
 The [production runbook](MEDIA-STORE-01-runbook.md) contains the guarded
 commands and the read-only TLS probe. Its activation steps require approval.
 
@@ -181,9 +185,10 @@ commands and the read-only TLS probe. Its activation steps require approval.
    Enable only the authorized server-side integration. Measure actual
    presented-frame latency, continuity, seeking, outage and revocation on
    web, MCP, native and physical iPhone. Keep client credentials private.
-6. Request separate approval for any real media migration. Run the dry
-   planner, verify references and retention, and retain all durable local
-   copies until independently authorized.
+6. Use the authorized bounded pilot and progressive publication limits.
+   Run the dry planner, verify references and retention, and retain all
+   durable local copies. Eviction and transfers beyond the authorized scope
+   require separate approval.
 
 ## Rollback
 
