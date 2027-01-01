@@ -16,9 +16,13 @@ See the [real pilot receipt](qualification/MEDIA-STORE-01-real-pilot.json),
 The [authenticated playback receipt](qualification/MEDIA-STORE-01-mac-real-playback.json)
 records range delivery and decoding. The Mac workstream also reported three
 Chromium presentations in the [linked browser receipt](qualification/MEDIA-STORE-01-mac-browser.json).
-Physical iPhone and native presentation, coordinated intelligence restoration
-and host reboot remain unverified. The [intelligence workflow](MEDIA-STORE-01-intelligence-backup.md)
-supports frozen exports into a separate backup namespace.
+The [production intelligence receipt](qualification/MEDIA-STORE-01-intelligence-production.json)
+records the frozen export, isolated native restoration, catalog and vector
+reconciliation, and a fresh authenticated origin check. Physical iPhone and
+native presentation and host reboot remain unverified. The
+[intelligence workflow](MEDIA-STORE-01-intelligence-backup.md) uses a separate
+backup namespace. The backup shares the desktop volume and does not provide
+off-host disaster recovery.
 
 The MacBook owns authorized acquisition, export, canonical generation,
 manifests, playback orchestration and bounded caches. The desktop owns

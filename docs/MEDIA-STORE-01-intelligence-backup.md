@@ -1,5 +1,31 @@
 # Intelligence snapshot preservation
 
+## Commissioned result
+
+The [production receipt](qualification/MEDIA-STORE-01-intelligence-production.json)
+records a completed frozen-export intake and isolated restore. The full-storage
+Qdrant snapshot was restored with the pinned native engine in a container with
+no published ports or external network. Four native search probes succeeded.
+All 86,119 catalog-referenced vector IDs, payload identities and normalized
+vectors matched the frozen catalog. Four additional points in a collection
+outside the referenced spaces were preserved and had no matching IDs in the
+checked retrieval or embedding tables. Their origin remains a separate audit
+question. Catalog, embedding, caption and temporal table rows matched the
+frozen export. Table groups overlap.
+
+The intake and enrollment listeners were stopped after sealing. The backup,
+isolated restore and restored vector storage remain on the protected desktop
+volume. This does not establish off-host disaster recovery. The authoritative
+MacBook intelligence stores remain in place.
+
+Use `scripts/commission_backup_restore.ps1`,
+`scripts/commission_qdrant_restore.ps1` and
+`scripts/commission_intelligence_reconciliation.ps1` for a newly authorized
+generation. Each creates new isolated state and refuses to overwrite its
+qualification receipt. The full-storage Qdrant procedure expects one storage
+snapshot. The optional `-InspectUnreferenced` pass classifies points outside
+the catalog-referenced spaces. Keep private receipts and paths local.
+
 The separate backup namespace is for copies of exports. It never becomes an
 authoritative database or a second indexing system. The MacBook owner must
 produce a coordinated frozen export of the database, vector indexes, evidence

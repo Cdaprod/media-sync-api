@@ -1,0 +1,56 @@
+{
+  "evidence": "Actual frozen export, isolated restore and read-only reconciliation",
+  "transfer": {
+    "files": 4,
+    "file_bytes": 1765861558,
+    "bytes_including_manifest": 1765862263,
+    "remaining_bytes": 0,
+    "elapsed_seconds": 188.25,
+    "average_mib_per_second_including_validation": 8.95,
+    "sealed": true
+  },
+  "verification": {
+    "manifest_and_file_sha256": true,
+    "sqlite_integrity": true,
+    "isolated_backup_and_restore": true,
+    "qdrant_version": "1.20.3",
+    "qdrant_image_digest": "sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649",
+    "qdrant_collections": 4,
+    "qdrant_points": 86123,
+    "native_search_probes": 4,
+    "catalog_referenced_vectors": 86119,
+    "matched_vectors": 86119,
+    "missing_vectors": 0,
+    "mismatched_vectors": 0,
+    "unreferenced_points_preserved": 4,
+    "unreferenced_ids_found_in_catalog_or_embedding_tables": 0,
+    "table_rows_compared": {
+      "catalog": 194417,
+      "embeddings": 194487,
+      "captions": 40967,
+      "temporal": 153079
+    },
+    "table_groups_overlap": true,
+    "vector_comparison": "Cosine-normalized float values, absolute tolerance 0.00003"
+  },
+  "live_origin_check": {
+    "tls_validated": true,
+    "authenticated_head": true,
+    "authenticated_range": true,
+    "store_identity_verified": true,
+    "range_bytes": 4096,
+    "desktop_request_complete_ms": 19.202,
+    "volume_identity_verified": true,
+    "filesystem": "NTFS",
+    "total_bytes": 1000203087872,
+    "free_bytes_at_check": 876626997248,
+    "guarded_container_recovery_previously_verified": true,
+    "host_reboot_verified": false
+  },
+  "limitations": [
+    "Transfer rate includes client validation and preflight; it is not wire throughput.",
+    "Backup and restored copies share the desktop volume and do not provide off-host disaster recovery.",
+    "No authoritative intelligence database was moved. No existing media was deleted.",
+    "Physical iPhone and native presentation remain unverified."
+  ]
+}
