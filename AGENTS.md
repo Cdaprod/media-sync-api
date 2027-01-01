@@ -18,6 +18,14 @@ The authorized desktop commissioning and its recovery evidence are in
 `docs/MEDIA-STORE-01.md`. Keep credentials and private media identifiers out of
 GitHub and Handoff.
 
+Keep the original CDA-MACBOOK Handoff MCP runtime authoritative. Use the
+existing authenticated connector and linked BlackBox checkpoint while native
+desktop registration is pending. Do not deploy another Handoff server or
+bypass native grants. After commissioning, keep the private origin running
+and treat this workstream as storage maintenance. The production intelligence
+restore evidence is in `docs/qualification/MEDIA-STORE-01-intelligence-production.json`.
+Keep restored intelligence isolated and preserve existing durable media.
+
 ### Latest Implementation Notes (2026-12-31)
 - Added an opt-in private BlackBox object API with separate read/write credentials,
   volume identity checks, bounded resumable uploads and verified range delivery.
