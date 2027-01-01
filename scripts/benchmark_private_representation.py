@@ -27,7 +27,8 @@ def benchmark(manifest, budget):
     if not 1024**2 <= budget <= 64 * 1024**2:
         raise ValueError("Invalid transfer budget")
     origin = urllib.parse.urlsplit(os.environ["BLACKBOX_DESKTOP_ORIGIN"])
-    if origin.scheme != "https" or not origin.hostname or origin.username or origin.path not in ("", "/"):
+    if (origin.scheme != "https" or not origin.hostname or origin.username or origin.password
+            or origin.query or origin.fragment or origin.path not in ("", "/")):
         raise ValueError("Invalid private origin")
     ca = Path(os.environ["BLACKBOX_DESKTOP_CA_FILE"]).read_text(encoding="ascii").strip()
     pin = os.environ["BLACKBOX_DESKTOP_CA_SHA256"]
@@ -64,13 +65,13 @@ def benchmark(manifest, budget):
             "Authorization": "Bearer " + token, "Range": f"bytes={offset}-{offset+length-1}",
             "If-Range": '"' + digest + '"'})
         response = conn.getresponse()
-        first = response.read(1)
-        first_ms = (time.perf_counter() - started) * 1000
         if (response.status != 206 or response.getheader("Content-Length") != str(length)
                 or response.getheader("Content-Range") != f"bytes {offset}-{offset+length-1}/{size}"
                 or response.getheader("ETag") != '"' + digest + '"'
                 or response.getheader("X-BlackBox-Store-ID") != identity):
             raise ValueError("Invalid range response")
+        first = response.read(1)
+        first_ms = (time.perf_counter() - started) * 1000
         data = first + response.read(length)
         if len(data) != length:
             raise ValueError("Incomplete range")
