@@ -1,5 +1,5 @@
 diff --git a/bridge/assets.py b/bridge/assets.py
-index b8fdae4..4633f98 100644
+index b8fdae4..425011b 100644
 --- a/bridge/assets.py
 +++ b/bridge/assets.py
 @@ -113,11 +113,18 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
@@ -30,7 +30,7 @@ index b8fdae4..4633f98 100644
          path = self.path(source, locator)
          revision, size = self.revision(path)
          with self.db() as db:
-@@ -165,6 +174,17 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+@@ -165,6 +174,18 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
          with self.db() as db:
              representations=db.execute('SELECT payload FROM media_representations WHERE asset_id=?',(asset_id,)).fetchall()
          asset['representations']=[json.loads(row[0]) for row in representations]
@@ -40,6 +40,7 @@ index b8fdae4..4633f98 100644
 +            evidence = original.get('evidence', {}) if original else {}
 +            width, height = evidence.get('width'), evidence.get('height')
 +            asset['media_type'] = 'video'
++            asset['duration'] = evidence.get('duration_seconds', 0)
 +            if type(width) is int and type(height) is int and width > 0 and height > 0:
 +                divisor = math.gcd(width, height)
 +                asset['geometry'] = {'width':width,'height':height,'aspect_numerator':width//divisor,
@@ -48,7 +49,7 @@ index b8fdae4..4633f98 100644
          if hasattr(self,'native'):
              asset['privacy']=self.native.retrieval.scope(asset_id)
              with self.db() as db:row=db.execute("SELECT n.payload FROM native_assets n JOIN media_agents g ON g.id=n.agent_id AND g.revoked=0 WHERE n.asset_id=? AND json_extract(n.payload,'$.revision')=(SELECT revision FROM media_assets WHERE id=n.asset_id) ORDER BY g.last_seen DESC LIMIT 1",(asset_id,)).fetchone()
-@@ -255,6 +275,8 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+@@ -255,6 +276,8 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
  
      def resolve(self, asset_id):
          asset = self.get(asset_id)
@@ -57,7 +58,7 @@ index b8fdae4..4633f98 100644
          path = self.path(asset['source'], asset['locator'])
          revision, size = self.revision(path)
          if asset['source'] == 'productions':
-@@ -266,6 +288,46 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+@@ -266,6 +289,46 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
              if hasattr(self,'native'):self.native.retrieval.upsert_metadata(asset)
          return asset, path
  
@@ -104,7 +105,7 @@ index b8fdae4..4633f98 100644
      def catalog(self, query='', offset=0, media_type='all'):
          if media_type not in ('all','video','image'):raise ValueError('Invalid media type')
          with self.db() as db:
-@@ -339,6 +401,13 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+@@ -339,6 +402,13 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
          return {'key':key,'asset_id':r[0],'state':r[1],'result':json.loads(r[2]) if r[2] else None,'error':r[3]}
  
      async def run(self,key,asset,digest,model,config):
@@ -118,7 +119,7 @@ index b8fdae4..4633f98 100644
          import base64
          started=time.monotonic()
          try:
-@@ -347,7 +416,7 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+@@ -347,7 +417,7 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
                      db.execute('UPDATE media_analysis SET state="running",updated=? WHERE key=?',(time.time(),key))
                  current,path=self.resolve(asset['asset_id'])
                  if current['revision']!=asset['revision']: raise ValueError('Source changed before analysis')
@@ -127,7 +128,7 @@ index b8fdae4..4633f98 100644
                  duration=float(probe['format']['duration'])
                  if not math.isfinite(duration) or duration<=0: raise ValueError('Invalid media duration')
                  observations=[];frame_bytes=0;first_frame=None
-@@ -357,7 +426,7 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+@@ -357,7 +427,7 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
                      times=[start+(end-start)*f for f in (.25,.75)]
                      images=[];evidence=[]
                      for stamp in times:
@@ -136,7 +137,7 @@ index b8fdae4..4633f98 100644
                          if not frame.startswith(b'\xff\xd8'): raise ValueError('No decodable video frame')
                          if first_frame is None: first_frame=time.monotonic()-started
                          evidence.append('sha256:'+hashlib.sha256(frame).hexdigest())
-@@ -442,6 +511,8 @@ def install(app, runtime, require_auth):
+@@ -442,6 +512,8 @@ def install(app, runtime, require_auth):
          except (ValueError,OSError): raise HTTPException(409,'Source disconnected or unavailable')
          if revision is not None and revision!=asset['revision']:
              raise HTTPException(409,'Source revision changed; refresh playback')

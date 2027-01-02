@@ -27,9 +27,9 @@ publication or physical client playback is performed. See
 `docs/qualification/MEDIA-FILES-01.json` for counts and scope.
 
 The integration patch for production base `de57199` is
-`integrations/blackbox/desktop-files-de57199.patch`. A separate patch for the
-newer active review base `45c7209` is also provided. Apply only the matching
-patch in an isolated checkout, then reconcile with the MacBook workstream.
+`integrations/blackbox/desktop-files-de57199.patch`. Matching patches for
+review bases `45c7209` and `79838d2` are also provided. Apply only the
+matching patch in an isolated checkout, then reconcile with the MacBook workstream.
 Neither patch changes a production database or authorizes a render.
 
 ## Activation and rollback
