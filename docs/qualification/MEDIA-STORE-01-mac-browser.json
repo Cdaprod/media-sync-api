@@ -1,0 +1,12 @@
+{
+  "evidence": "PLAYBACK-01 workstream checkpoint, Chromium Companion card over HTTPS",
+  "real_clips": 3,
+  "presented_frame_ms": [329, 481, 163],
+  "seek_ms": [9, 36, 24],
+  "replay_ms": [12, 14, 13],
+  "full_playback_waits_reported": 0,
+  "mcp_search_passed": true,
+  "physical_iphone_mcp_presented_frames_verified": false,
+  "native_presented_frames_verified": false,
+  "conditions": "Workstream-reported observations for three clips. Too few samples for stable percentiles. No controlled hot-cache comparison was reported."
+}

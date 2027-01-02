@@ -1,208 +1,60 @@
-"""Aggregate library snapshot service for Explorer clients.
-
-Example:
-    from app.services.library_service import build_library_snapshot
-    payload = build_library_snapshot()
-"""
-
-from __future__ import annotations
-
+"""Aggregate library snapshot service for Explorer clients."""
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
+from fastapi import HTTPException
 
-from app.api.media import _build_download_url, _build_stream_url, _is_thumbable_media, _validate_relative_media_path
-from app.api.projects import _bootstrap_existing_projects, is_visible_project_dir
 from app.config import get_settings
-from app.storage.index import load_index
-from app.storage.paths import is_temporary_path, is_thumbnail_path
-from app.storage.paths import project_path, validate_project_name
+from app.sources.filesystem import FilesystemAdapter
+from app.storage.paths import validate_project_name
 from app.storage.sources import SourceRegistry
 
 
-def _build_thumbnail_url(project: str, sha256: str, source: str | None) -> str:
-    source_query = f"?source={source}" if source else ""
-    return f"/thumbnails/{project}/{sha256}.jpg{source_query}"
-
-
-def _as_iso_utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
-
-def _source_payload(source) -> dict[str, Any]:
-    return {
-        "name": source.name,
-        "root": str(source.root),
-        "type": source.type,
-        "enabled": source.enabled,
-        "accessible": source.accessible,
-        "instructions": f"Use ?source={source.name} on project endpoints to target this root.",
-    }
-
-
-def _iter_project_rows(source) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    project_rows: list[dict[str, Any]] = []
-    asset_rows: list[dict[str, Any]] = []
-    if not source.enabled or not source.accessible:
-        return project_rows, asset_rows
-    _bootstrap_existing_projects(source.root)
-    for project_dir in sorted(source.root.iterdir(), key=lambda item: item.name):
-        if not is_visible_project_dir(project_dir):
-            continue
-        index_exists = (project_dir / "index.json").exists()
-        project_rows.append(
-            {
-                "name": project_dir.name,
-                "source": source.name,
-                "source_accessible": source.accessible,
-                "index_exists": index_exists,
-                "upload_url": f"/api/projects/{project_dir.name}/upload?source={source.name}",
-                "instructions": "Uploads land in ingest/originals; use /public/index.html for the adapter UI.",
-            }
-        )
-        if not index_exists:
-            continue
-        index = load_index(project_dir)
-        for entry in index.get("files", []):
-            relative_path = entry.get("relative_path")
-            if not isinstance(relative_path, str):
-                continue
-            try:
-                safe_relative = _validate_relative_media_path(relative_path)
-            except ValueError:
-                continue
-            relative_obj = Path(safe_relative)
-            if is_thumbnail_path(relative_obj) or is_temporary_path(relative_obj):
-                continue
-            item = dict(entry)
-            item["relative_path"] = safe_relative
-            item["project_name"] = project_dir.name
-            item["project_source"] = source.name
-            item["source"] = source.name
-            item["stream_url"] = _build_stream_url(project_dir.name, safe_relative, source.name)
-            item["download_url"] = _build_download_url(project_dir.name, safe_relative, source.name)
-            sha256 = item.get("sha256")
-            if isinstance(sha256, str) and _is_thumbable_media(relative_obj):
-                thumb_url = _build_thumbnail_url(project_dir.name, sha256, source.name)
-                item["thumb_url"] = thumb_url
-                item["thumbnail_url"] = thumb_url
-            asset_rows.append(item)
-    return project_rows, asset_rows
-
-
-def _build_snapshot_from_registry(
-    registry: SourceRegistry,
-    *,
-    source_name: str | None = None,
-    scope: str = "all",
-    project_name: str | None = None,
-) -> dict[str, Any]:
-    """Assemble a full Explorer snapshot from sources/projects/index files."""
-
+def _build_snapshot_from_registry(registry: SourceRegistry, *, source_name=None,
+                                  scope="all", project_name=None, remote=None, adapters=None) -> dict[str, Any]:
     if scope not in {"all", "project"}:
         raise ValueError("scope must be 'all' or 'project'")
-
-    source_rows: list[dict[str, Any]] = []
-    project_rows: list[dict[str, Any]] = []
-    asset_rows: list[dict[str, Any]] = []
-    if scope == "all":
-        all_sources = registry.list_all()
-        sources = [registry.require(source_name, include_disabled=True)] if source_name else all_sources
-        for source in sources:
-            source_rows.append(_source_payload(source))
-            source_projects, source_assets = _iter_project_rows(source)
-            project_rows.extend(source_projects)
-            asset_rows.extend(source_assets)
+    if scope == "project" and not project_name:
+        raise ValueError("project is required when scope='project'")
+    project = validate_project_name(project_name) if scope == "project" else None
+    if remote and source_name == remote.name:
+        local_sources = []
     else:
-        if not project_name:
-            raise ValueError("project is required when scope='project'")
-        valid_project = validate_project_name(project_name)
-        source = registry.require(source_name, include_disabled=True)
-        source_rows.append(_source_payload(source))
-        if source.enabled and source.accessible:
-            project_dir = project_path(source.root, valid_project)
-            if project_dir.exists() and project_dir.is_dir():
-                index_exists = (project_dir / "index.json").exists()
-                project_rows.append(
-                    {
-                        "name": project_dir.name,
-                        "source": source.name,
-                        "source_accessible": source.accessible,
-                        "index_exists": index_exists,
-                        "upload_url": f"/api/projects/{project_dir.name}/upload?source={source.name}",
-                        "instructions": "Uploads land in ingest/originals; use /public/index.html for the adapter UI.",
-                    }
-                )
-                if index_exists:
-                    index = load_index(project_dir)
-                    for entry in index.get("files", []):
-                        relative_path = entry.get("relative_path")
-                        if not isinstance(relative_path, str):
-                            continue
-                        try:
-                            safe_relative = _validate_relative_media_path(relative_path)
-                        except ValueError:
-                            continue
-                        relative_obj = Path(safe_relative)
-                        if is_thumbnail_path(relative_obj) or is_temporary_path(relative_obj):
-                            continue
-                        item = dict(entry)
-                        item["relative_path"] = safe_relative
-                        item["project_name"] = project_dir.name
-                        item["project_source"] = source.name
-                        item["source"] = source.name
-                        item["stream_url"] = _build_stream_url(project_dir.name, safe_relative, source.name)
-                        item["download_url"] = _build_download_url(project_dir.name, safe_relative, source.name)
-                        sha256 = item.get("sha256")
-                        if isinstance(sha256, str) and _is_thumbable_media(relative_obj):
-                            thumb_url = _build_thumbnail_url(project_dir.name, sha256, source.name)
-                            item["thumb_url"] = thumb_url
-                            item["thumbnail_url"] = thumb_url
-                        asset_rows.append(item)
-
-    return {
-        "generated_at": _as_iso_utc_now(),
-        "scope": scope,
-        "sources": sorted(source_rows, key=lambda item: item["name"]),
-        "projects": sorted(project_rows, key=lambda item: (item["source"], item["name"])),
-        "assets": sorted(asset_rows, key=lambda item: (str(item.get("project_name", "")), str(item.get("relative_path", "")))),
-        "jobs": [],
-    }
+        local_sources = ([registry.require(source_name, include_disabled=True)] if source_name or scope == "project"
+                         else registry.list_all())
+    sources, projects, assets = [], [], []
+    for source in local_sources:
+        adapter = adapters.filesystem(source) if adapters else FilesystemAdapter(source)
+        sources.append(adapter.source_payload())
+        rows, items = adapter.snapshot(project)
+        projects.extend(rows)
+        assets.extend(items)
+    if remote and (source_name == remote.name or (not source_name and scope == "all")):
+        sources.append({"name": remote.name, "root": None, "type": "apple_photos", "enabled": True,
+                        "accessible": remote.available(), "instructions": "Read-only BlackBox publications."})
+        try:
+            rows, items = remote.snapshot(project)
+            projects.extend(rows)
+            assets.extend(items)
+        except HTTPException as exc:
+            if exc.status_code not in (429, 503):
+                raise
+    return {"generated_at": datetime.now(timezone.utc).isoformat(), "scope": scope,
+            "sources": sorted(sources, key=lambda x: x["name"]),
+            "projects": sorted(projects, key=lambda x: (x["source"], x["name"])),
+            "assets": sorted(assets, key=lambda x: (str(x.get("project_name", "")), str(x.get("relative_path", "")))),
+            "jobs": []}
 
 
 class LibraryService:
-    """Runtime-owned library snapshot service.
-
-    Example:
-        service = LibraryService(source_registry=registry)
-        snapshot = service.get_snapshot(scope="all")
-    """
-
-    def __init__(self, *, source_registry: SourceRegistry):
+    def __init__(self, *, source_registry: SourceRegistry, adapters=None):
         self.source_registry = source_registry
+        self.adapters = adapters
 
-    def get_snapshot(
-        self,
-        *,
-        source_name: str | None = None,
-        scope: str = "all",
-        project_name: str | None = None,
-    ) -> dict[str, Any]:
-        return _build_snapshot_from_registry(
-            self.source_registry,
-            source_name=source_name,
-            scope=scope,
-            project_name=project_name,
-        )
+    def get_snapshot(self, *, source_name=None, scope="all", project_name=None, remote=None):
+        return _build_snapshot_from_registry(self.source_registry, source_name=source_name,
+                                             scope=scope, project_name=project_name, remote=remote, adapters=self.adapters)
 
 
-def build_library_snapshot(
-    source_name: str | None = None,
-    scope: str = "all",
-    project_name: str | None = None,
-) -> dict[str, Any]:
-    """Backward-compatible helper that builds snapshot from process settings."""
-
-    settings = get_settings()
-    service = LibraryService(source_registry=SourceRegistry(settings.project_root))
-    return service.get_snapshot(source_name=source_name, scope=scope, project_name=project_name)
+def build_library_snapshot(source_name=None, scope="all", project_name=None):
+    return LibraryService(source_registry=SourceRegistry(get_settings().project_root)).get_snapshot(
+        source_name=source_name, scope=scope, project_name=project_name)

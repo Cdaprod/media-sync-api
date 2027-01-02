@@ -182,6 +182,15 @@ This separation is intentional:
 
 ## API overview
 
+### Private BlackBox representation store (optional)
+
+The private origin runs as a separate TLS listener using the same codebase.
+The public application does not mount its routes. The
+[versioned contract](docs/contracts/blackbox-object-v1.md) defines the protocol
+and [commissioning guide](docs/MEDIA-STORE-01.md) covers verification, migration
+and rollback. The [Compose example](docker/blackbox-origin.compose.example.yaml)
+is a preparation template and requires separate production authorization.
+
 - `GET /api/projects` – list projects (includes `upload_url` for browser uploads)
 - `POST /api/projects` – create project `{ "name": "Label", "notes": "optional" }` (auto-prefixes to `P{n}-Label`)
 - `GET /api/projects/{project}` – fetch project index

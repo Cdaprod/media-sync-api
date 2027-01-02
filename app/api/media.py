@@ -633,9 +633,19 @@ def _thumbnail_fallback_response(label: str, status: str = "fallback") -> Respon
 
 
 @router.get("/{project_name}/media")
-async def list_media(project_name: str, source: str | None = None):
+def list_media(project_name: str, request: Request, source: str | None = None,
+                     cursor: str | None = None, limit: int = 50, query: str = ""):
     """List all media recorded in a project's index with streamable URLs."""
 
+    runtime = getattr(request.app.state, "runtime", None)
+    adapters = runtime.services.source_adapters if runtime else None
+    if adapters and adapters.photokit and source == adapters.photokit.name:
+        remote = adapters.require_photokit(request)
+        if project_name != remote.project:
+            raise HTTPException(404, "Project not found")
+        page = remote.page(cursor=cursor, limit=limit, query=query)
+        return {"project": remote.project, "source": remote.name, "media": [remote.row(i) for i in page.items],
+                "next_cursor": page.next_cursor, "counts": {}, "read_only": True}
     resolved = _require_source_and_project(project_name, source)
     index_path = resolved.root / "index.json"
     if not index_path.exists():
@@ -2049,13 +2059,16 @@ def _lookup_registry_by_sha(sha: str) -> dict[str, Any] | None:
         if not source.root.exists():
             continue
         for candidate in source.root.iterdir():
-            if not candidate.is_dir() or candidate.name.startswith("_"):
+            if not candidate.is_dir() or candidate.name.startswith(("_", ".")):
                 continue
             try:
                 project_name = validate_project_name(candidate.name)
             except ValueError:
                 continue
-            index = load_index(candidate)
+            try:
+                index = load_index(candidate)
+            except FileNotFoundError:
+                continue
             for entry in index.get("files", []):
                 if not isinstance(entry, dict) or entry.get("sha256") != sha:
                     continue

@@ -1,0 +1,51 @@
+services:
+  blackbox-files:
+    image: ${BLACKBOX_FILES_IMAGE:?immutable source image required}
+    command:
+      - uvicorn
+      - app.files_blackbox:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "9443"
+      - --ssl-certfile
+      - /run/blackbox-tls/cert.pem
+      - --ssl-keyfile
+      - /run/blackbox-tls/key.pem
+      - --no-proxy-headers
+      - --no-access-log
+    # Some existing NTFS files are mapped as UID 0, mode 0600. This
+    # container has no write mounts, capabilities, or canonical-store access.
+    user: "0:0"
+    read_only: true
+    init: true
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      BLACKBOX_FILES_ROOT: /data/desktop-files
+      BLACKBOX_FILES_SOURCE_ID: ${BLACKBOX_FILES_SOURCE_ID:?stable source identity required}
+      BLACKBOX_FILES_CREDENTIAL_FILE: /run/blackbox-auth/files.sha256
+    ports:
+      - "${BLACKBOX_PRIVATE_BIND_IP:?private interface required}:9444:9443"
+    volumes:
+      - type: bind
+        source: ${BLACKBOX_FILES_HOST_ROOT:?verified projects root required}
+        target: /data/desktop-files
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BLACKBOX_FILES_POLICY:?credential hash required}
+        target: /run/blackbox-auth/files.sha256
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BLACKBOX_TLS_DIRECTORY:?TLS directory required}
+        target: /run/blackbox-tls
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /tmp

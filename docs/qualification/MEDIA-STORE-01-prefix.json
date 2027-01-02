@@ -1,0 +1,95 @@
+{
+  "evidence": "synthetic decoded frames and audio, no presented-frame measurement",
+  "ffmpeg": "ffmpeg version 7.1.3-0+deb13u1 Copyright (c) 2000-2025 the FFmpeg developers",
+  "duration_seconds": 12,
+  "canonical_bytes": 1284504,
+  "fragmented_bytes": 1284754,
+  "prefixes": [
+    {
+      "seconds": 1,
+      "faststart_prefix_bytes": 109199,
+      "fragment_prefix_bytes": 103545,
+      "fragment_video_frames": 24,
+      "faststart_video_frames": 24,
+      "fragment_audio_prefix_bytes": 98304,
+      "fragment_continuation_exact": true
+    },
+    {
+      "seconds": 2,
+      "faststart_prefix_bytes": 213708,
+      "fragment_prefix_bytes": 208526,
+      "fragment_video_frames": 48,
+      "faststart_video_frames": 48,
+      "fragment_audio_prefix_bytes": 194560,
+      "fragment_continuation_exact": true
+    },
+    {
+      "seconds": 3,
+      "faststart_prefix_bytes": 323081,
+      "fragment_prefix_bytes": 318371,
+      "fragment_video_frames": 72,
+      "faststart_video_frames": 72,
+      "fragment_audio_prefix_bytes": 290816,
+      "fragment_continuation_exact": true
+    },
+    {
+      "seconds": 5,
+      "faststart_prefix_bytes": 540032,
+      "fragment_prefix_bytes": 536266,
+      "fragment_video_frames": 120,
+      "faststart_video_frames": 120,
+      "fragment_audio_prefix_bytes": 483328,
+      "fragment_continuation_exact": true
+    }
+  ],
+  "modeled_network_scenarios": [
+    {
+      "rtt_ms": 20,
+      "rate_mib_s": 50,
+      "continuation_headroom_s": 0.25,
+      "modeled_required_s": 0.275,
+      "direct_first_packets_ms": 20.298,
+      "smallest_tested_prefix_s": 1
+    },
+    {
+      "rtt_ms": 100,
+      "rate_mib_s": 10,
+      "continuation_headroom_s": 0.25,
+      "modeled_required_s": 0.375,
+      "direct_first_packets_ms": 101.489,
+      "smallest_tested_prefix_s": 1
+    },
+    {
+      "rtt_ms": 250,
+      "rate_mib_s": 2,
+      "continuation_headroom_s": 0.25,
+      "modeled_required_s": 0.625,
+      "direct_first_packets_ms": 257.447,
+      "smallest_tested_prefix_s": 1
+    },
+    {
+      "rtt_ms": 1200,
+      "rate_mib_s": 0.25,
+      "continuation_headroom_s": 0.25,
+      "modeled_required_s": 2.45,
+      "direct_first_packets_ms": 1259.578,
+      "smallest_tested_prefix_s": 3
+    },
+    {
+      "rtt_ms": 1500,
+      "rate_mib_s": 0.1,
+      "continuation_headroom_s": 0.25,
+      "modeled_required_s": 4.25,
+      "direct_first_packets_ms": 1648.945,
+      "smallest_tested_prefix_s": 5
+    },
+    {
+      "rtt_ms": 2500,
+      "rate_mib_s": 0.1,
+      "continuation_headroom_s": 0.25,
+      "modeled_required_s": 5.25,
+      "direct_first_packets_ms": 2648.945,
+      "smallest_tested_prefix_s": null
+    }
+  ]
+}

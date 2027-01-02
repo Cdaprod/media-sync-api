@@ -12,7 +12,7 @@ import logging
 from pathlib import Path
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.runtime import get_runtime
@@ -131,8 +131,15 @@ def _merge_source_rows(runtime: AppRuntime) -> list[SourceResponse]:
 
 
 @router.get("", response_model=List[SourceResponse])
-async def list_sources(runtime: AppRuntime = Depends(get_runtime)) -> List[SourceResponse]:
+def list_sources(request: Request, runtime: AppRuntime = Depends(get_runtime)) -> List[SourceResponse]:
     sources = _merge_source_rows(runtime)
+    adapters = runtime.services.source_adapters
+    remote = adapters.visible_photokit(request) if adapters else None
+    if remote:
+        sources.append(SourceResponse(name=remote.name, root=None, type="apple_photos", enabled=True,
+                                      accessible=remote.available(), kind="apple_photos", authority="blackbox",
+                                      can_index=False, can_proxy=True, can_record=False,
+                                      instructions="Read-only canonical publications."))
     logger.info("listed_sources", extra={"count": len(sources)})
     return sources
 
@@ -140,6 +147,8 @@ async def list_sources(runtime: AppRuntime = Depends(get_runtime)) -> List[Sourc
 @router.post("", response_model=SourceResponse, status_code=201)
 async def register_source(payload: SourceCreateRequest, runtime: AppRuntime = Depends(get_runtime)) -> SourceResponse:
     registry = _runtime_registry(runtime)
+    if runtime.services.source_adapters and runtime.services.source_adapters.photokit and payload.name == "apple_photos":
+        raise HTTPException(409, "Source name is reserved for the configured PhotoKit adapter")
     try:
         validate_source_name(payload.name)
     except ValueError as exc:

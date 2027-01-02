@@ -1,0 +1,582 @@
+diff --git a/bridge/assets.py b/bridge/assets.py
+index 46d10b1..b9c5b70 100644
+--- a/bridge/assets.py
++++ b/bridge/assets.py
+@@ -114,11 +114,18 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+         roots = json.loads(os.getenv('MEDIA_SOURCE_ROOTS', '{}'))
+         if hasattr(self, 'production_output_root'):
+             roots['productions'] = self.production_output_root
++        if getattr(self, 'desktop_files', None):
++            roots['desktop_filesystem'] = '<authenticated desktop source>'
+         return roots
+ 
+     def source_status(self):
+         result=[]
+         for name,root in self.sources().items():
++            if name == 'desktop_filesystem' and getattr(self, 'desktop_files', None):
++                result.append({'name':name,'provider':'filesystem',
++                    'status':'available' if self.desktop_files.available else 'disconnected',
++                    'capabilities':['read','seek','stream'],'originals_persisted':False})
++                continue
+             try:
+                 path=Path(root)
+                 available=path.is_dir() and os.access(path,os.R_OK|os.X_OK)
+@@ -148,6 +155,8 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+         return stat_revision(s), s.st_size
+ 
+     def register(self, source, locator):
++        if source == 'desktop_filesystem':
++            raise ValueError('Desktop source registration is managed by discovery')
+         path = self.path(source, locator)
+         revision, size = self.revision(path)
+         with self.db() as db:
+@@ -166,6 +175,18 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+         with self.db() as db:
+             representations=db.execute('SELECT payload FROM media_representations WHERE asset_id=?',(asset_id,)).fetchall()
+         asset['representations']=[json.loads(row[0]) for row in representations]
++        if asset['source'] == 'desktop_filesystem':
++            original = next((r for r in asset['representations'] if r['kind'] == 'original'
++                             and r['revision'] == asset['revision']), None)
++            evidence = original.get('evidence', {}) if original else {}
++            width, height = evidence.get('width'), evidence.get('height')
++            asset['media_type'] = 'video'
++            asset['duration'] = evidence.get('duration_seconds', 0)
++            if type(width) is int and type(height) is int and width > 0 and height > 0:
++                divisor = math.gcd(width, height)
++                asset['geometry'] = {'width':width,'height':height,'aspect_numerator':width//divisor,
++                    'aspect_denominator':height//divisor,'orientation':'landscape' if width>height else 'portrait' if height>width else 'square',
++                    'basis':'Verified desktop video stream'}
+         if hasattr(self,'native'):
+             asset['privacy']=self.native.retrieval.scope(asset_id)
+             with self.db() as db:row=db.execute("SELECT n.payload FROM native_assets n JOIN media_agents g ON g.id=n.agent_id AND g.revoked=0 WHERE n.asset_id=? AND json_extract(n.payload,'$.revision')=(SELECT revision FROM media_assets WHERE id=n.asset_id) ORDER BY g.last_seen DESC LIMIT 1",(asset_id,)).fetchone()
+@@ -256,6 +277,8 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+ 
+     def resolve(self, asset_id):
+         asset = self.get(asset_id)
++        if asset['source'] == 'desktop_filesystem' and getattr(self, 'desktop_files', None):
++            return asset, self.desktop_files.resolve(asset)
+         path = self.path(asset['source'], asset['locator'])
+         revision, size = self.revision(path)
+         if asset['source'] == 'productions':
+@@ -272,6 +295,8 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+         asset = self.get(asset_id)
+         if asset['revision'] != revision:
+             raise ValueError('Source revision changed')
++        if asset['source'] == 'desktop_filesystem' and getattr(self, 'desktop_files', None):
++            return self.desktop_files.duration(asset)
+         if asset['source'] == 'apple_photos':
+             with self.db() as db:
+                 row = db.execute("""SELECT n.payload FROM native_assets n
+@@ -378,6 +403,13 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+         return {'key':key,'asset_id':r[0],'state':r[1],'result':json.loads(r[2]) if r[2] else None,'error':r[3]}
+ 
+     async def run(self,key,asset,digest,model,config):
++        if asset['source'] == 'desktop_filesystem' and getattr(self, 'desktop_files', None):
++            _, remote = self.resolve(asset['asset_id'])
++            with remote.encoder_gateway() as url:
++                return await self._run(key,asset,digest,model,config,remote_url=url)
++        return await self._run(key,asset,digest,model,config)
++
++    async def _run(self,key,asset,digest,model,config,remote_url=None):
+         import base64
+         started=time.monotonic()
+         try:
+@@ -386,7 +418,7 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+                     db.execute('UPDATE media_analysis SET state="running",updated=? WHERE key=?',(time.time(),key))
+                 current,path=self.resolve(asset['asset_id'])
+                 if current['revision']!=asset['revision']: raise ValueError('Source changed before analysis')
+-                probe=json.loads(await self.pipe(['ffprobe','-v','error','-show_entries','format=duration','-of','json',str(path)],65536))
++                probe=json.loads(await self.pipe(['ffprobe','-v','error','-show_entries','format=duration','-of','json',remote_url or str(path)],65536))
+                 duration=float(probe['format']['duration'])
+                 if not math.isfinite(duration) or duration<=0: raise ValueError('Invalid media duration')
+                 observations=[];frame_bytes=0;first_frame=None
+@@ -396,7 +428,7 @@ CREATE TABLE IF NOT EXISTS media_selections(id TEXT PRIMARY KEY, payload TEXT);'
+                     times=[start+(end-start)*f for f in (.25,.75)]
+                     images=[];evidence=[]
+                     for stamp in times:
+-                        frame=await self.pipe(['ffmpeg','-nostdin','-v','error','-threads','1','-ss',str(stamp),'-i',str(path),'-frames:v','1','-vf',"scale='min(768,iw)':'min(768,ih)':force_original_aspect_ratio=decrease",'-an','-c:v','mjpeg','-f','image2pipe','pipe:1'],1_000_000)
++                        frame=await self.pipe(['ffmpeg','-nostdin','-v','error','-threads','1','-ss',str(stamp),'-i',remote_url or str(path),'-frames:v','1','-vf',"scale='min(768,iw)':'min(768,ih)':force_original_aspect_ratio=decrease",'-an','-c:v','mjpeg','-f','image2pipe','pipe:1'],1_000_000)
+                         if not frame.startswith(b'\xff\xd8'): raise ValueError('No decodable video frame')
+                         if first_frame is None: first_frame=time.monotonic()-started
+                         evidence.append('sha256:'+hashlib.sha256(frame).hexdigest())
+@@ -481,6 +513,8 @@ def install(app, runtime, require_auth):
+         except (ValueError,OSError): raise HTTPException(409,'Source disconnected or unavailable')
+         if revision is not None and revision!=asset['revision']:
+             raise HTTPException(409,'Source revision changed; refresh playback')
++        if asset['source'] == 'desktop_filesystem' and getattr(runtime, 'desktop_files', None):
++            return path.response(req)
+         size=asset['size_bytes'];start=0;end=size-1;partial=False
+         etag='"'+asset['revision']+'"'
+         media_type=mimetypes.guess_type(asset['filename'])[0] or 'application/octet-stream'
+diff --git a/bridge/browser_previews.py b/bridge/browser_previews.py
+index 3737bcc..57576a9 100644
+--- a/bridge/browser_previews.py
++++ b/bridge/browser_previews.py
+@@ -245,7 +245,10 @@ class BrowserPreviews:
+         if not found:return None
+         ck,hit,stamp=found
+         try:
+-            if item['source']=='apple_photos':
++            if item['source']=='desktop_filesystem' and getattr(self.r,'desktop_files',None):
++                self.r.desktop_files.duration(item)
++                valid=stamp==revision
++            elif item['source']=='apple_photos':
+                 valid=bool(self.source(item['asset_id'],revision,agent,online=False))
+             else:
+                 try:from .assets import stat_revision
+@@ -329,6 +332,10 @@ class BrowserPreviews:
+             try:from .assets import stat_revision
+             except ImportError:from assets import stat_revision
+             item=self.r.get(s.asset_id)
++            if item['source']=='desktop_filesystem' and getattr(self.r,'desktop_files',None):
++                if item['revision']!=s.revision:return False
++                self.r.desktop_files.duration(item)
++                return True
+             path=self.r.path(item['source'],item['locator'])
+             return (item['revision']==s.revision and path==s.file_path
+                     and stat_revision(path.stat())==s.file_stamp)
+@@ -400,6 +407,8 @@ class BrowserPreviews:
+         except ImportError:from assets import stat_revision
+         item=self.r.get(b.asset_id)
+         if item['revision']!=b.revision:raise HTTPException(409,'Source revision changed')
++        if item['source']=='desktop_filesystem' and getattr(self.r,'desktop_files',None):
++            return self.open_desktop_file(b,item,interactive=interactive)
+         cached=self.cached_window(item,b.revision,b.start,b.end,b.profile)
+         lookup_ms=round((time.monotonic()-began)*1000,1)
+         if cached:
+@@ -463,6 +472,33 @@ class BrowserPreviews:
+             if s.state=='preparing_proxy':
+                 threading.Thread(target=self.prepare_proxy,args=(key,None,path),daemon=True).start()
+             return self.view(s)
++    def open_desktop_file(self,b,item,*,interactive=False):
++        began=time.monotonic()
++        remote=self.r.desktop_files.resolve(item)
++        duration=self.r.desktop_files.duration(item)
++        if not 0<=b.start<duration:raise HTTPException(422,'Invalid preview interval')
++        requested=duration if b.end is None else b.end
++        if requested<=b.start or requested>duration+.001:raise HTTPException(422,'Invalid preview interval')
++        end=min(duration,requested,b.start+PROXY_WINDOW)
++        ck=representation_key(b.asset_id,b.revision,b.start,end,b.profile)
++        with self.lock:
++            if len(self.sessions)>=4:raise HTTPException(429,'Preview capacity reached')
++            hit=self.cache.acquire(ck)
++            if b.cache_only and not hit:raise HTTPException(409,'Preview not cached')
++            key=secrets.token_hex(24)
++            s=Session(key,b.asset_id,b.revision,'','',b.start,end,duration,time.monotonic()+TTL)
++            s.profile=b.profile;s.interactive=interactive;s.file_path=remote;s.file_stamp=b.revision
++            s.timings_ms['source_resolution_ms']=round((time.monotonic()-began)*1000,1)
++            if hit:s.cache_key=ck;s.ready_size=hit[0];s.state='ready';s.phase='ready'
++            elif ck in self.flights:s.flight_key=ck;s.state='waiting_shared';s.phase='preparing_preview'
++            else:
++                s.flight_key=ck;self.flights[ck]=key;s.state='preparing_proxy';s.phase='preparing_preview'
++            self.sessions[key]=s
++            s.timer=threading.Timer(TTL,self.remove,args=(key,));s.timer.daemon=True;s.timer.start()
++            if s.state=='preparing_proxy':
++                threading.Thread(target=self.prepare_proxy,args=(key,None),kwargs={'durable_path':remote},daemon=True).start()
++            return self.view(s)
++
+     def view(self,s):
+         if s.qoe_id and not s.qoe_reported and s.state in ('ready','unavailable'):
+             s.qoe_reported=True
+@@ -812,7 +848,8 @@ class BrowserPreviews:
+             if isinstance(durable_path,DesktopRepresentation):
+                 with durable_path.encoder_gateway() as url:
+                     data=self.encoder.encode(None,profile,s.start,duration,cancel,timing,
+-                                             background=background,fragmented=fragmented,remote_url=url,canonical=True)
++                                             background=background,fragmented=fragmented,remote_url=url,
++                                             canonical=not getattr(durable_path,'original_source',False))
+             elif durable_path is not None:
+                 fd=os.open(durable_path,os.O_RDONLY|os.O_NOFOLLOW)
+                 try:
+diff --git a/bridge/companion.py b/bridge/companion.py
+index c280a4f..19695b3 100644
+--- a/bridge/companion.py
++++ b/bridge/companion.py
+@@ -57,6 +57,9 @@ drafts = LocalMetadata(store)
+ assets = AssetRuntime(store)
+ native = NativeAgents(assets)
+ assets.native = native
++try:from .desktop_files import DesktopFiles
++except ImportError:from desktop_files import DesktopFiles
++assets.desktop_files = DesktopFiles.configured(assets)
+ try:
+     from .qoe import QoEStore
+     from .qoe_routes import install as install_qoe
+@@ -501,7 +504,7 @@ def install(app, require_auth):
+             context_task=asyncio.create_task(native.curation.run())
+             progressive_task=asyncio.create_task(native.indexer.run())
+             discovery_task=None
+-            if os.getenv('MEDIA_DISCOVERY_SOURCES','[]') != '[]':
++            if os.getenv('MEDIA_DISCOVERY_SOURCES','[]') != '[]' or assets.desktop_files:
+                 try:from .filesystem_discovery import FilesystemDiscovery
+                 except ImportError:from filesystem_discovery import FilesystemDiscovery
+                 discovery_task=asyncio.create_task(FilesystemDiscovery(assets).run())
+diff --git a/bridge/desktop_files.py b/bridge/desktop_files.py
+new file mode 100644
+index 0000000..3a1f4ba
+--- /dev/null
++++ b/bridge/desktop_files.py
+@@ -0,0 +1,164 @@
++"""Opt-in read-only desktop filesystem source. BlackBox owns the catalog."""
++import json
++import os
++import re
++import urllib.parse
++from dataclasses import dataclass
++
++from fastapi import HTTPException
++
++try:
++    from .desktop_representations import DesktopStore, DesktopRepresentation
++except ImportError:
++    from desktop_representations import DesktopStore, DesktopRepresentation
++
++NAME = 'desktop_filesystem'
++SHA = re.compile(r'^[0-9a-f]{64}$')
++
++
++class FilesStore(DesktopStore):
++    def __init__(self, origin, identity, token, ca_file, ca_sha256, asset_id=None):
++        super().__init__(origin, identity, token, ca_file=ca_file, ca_sha256=ca_sha256)
++        self.base = origin.rstrip('/') + '/api/blackbox-files/v1'
++        self.asset_id = asset_id
++
++    def data(self, path):
++        with self._request(path) as response:
++            raw = response.read(1024 * 1024 + 1)
++        if len(raw) > 1024 * 1024:
++            raise HTTPException(503, 'Invalid filesystem source response')
++        try:
++            value = json.loads(raw)
++            if value['source_id'] != self.identity:
++                raise ValueError
++            return value
++        except (KeyError, TypeError, ValueError):
++            raise HTTPException(503, 'Filesystem source identity mismatch') from None
++
++    def open_range(self, digest, size, start, length):
++        if not self.asset_id or not SHA.fullmatch(digest) or not 0 <= start < size or not 0 < length <= size-start:
++            raise HTTPException(416, 'Invalid filesystem range')
++        path = '/assets/' + self.asset_id + '/content?revision=' + digest
++        response = self._request(path, headers={'Range': f'bytes={start}-{start+length-1}', 'If-Range': '"'+digest+'"'})
++        if (response.status != 206 or response.headers.get('ETag') != '"'+digest+'"'
++                or response.headers.get('Content-Range') != f'bytes {start}-{start+length-1}/{size}'
++                or response.headers.get('Content-Length') != str(length)
++                or response.headers.get('X-BlackBox-Files-Source-ID') != self.identity):
++            response.close()
++            raise HTTPException(503, 'Invalid filesystem source range')
++        return response
++
++
++@dataclass(frozen=True)
++class RemoteOriginal(DesktopRepresentation):
++    """Transport reuse only. This is an original, never a canonical derivative."""
++    original_source = True
++    filename: str = ''
++
++    def response(self, request, headers=None):
++        import mimetypes
++        response = super().response(request, headers)
++        response.headers['Content-Type'] = mimetypes.guess_type(self.filename)[0] or 'application/octet-stream'
++        return response
++
++
++class DesktopFiles:
++    def __init__(self, runtime, store):
++        self.runtime, self.store = runtime, store
++        self.available = False
++
++    @classmethod
++    def configured(cls, runtime):
++        origin = os.getenv('BLACKBOX_FILES_ORIGIN')
++        if not origin:
++            return None
++        return cls(runtime, FilesStore(origin, os.environ['BLACKBOX_FILES_SOURCE_ID'],
++                   os.environ['BLACKBOX_FILES_READ_TOKEN'], os.environ['BLACKBOX_FILES_CA_FILE'],
++                   os.environ['BLACKBOX_FILES_CA_SHA256']))
++
++    def validate(self, item):
++        if (not isinstance(item, dict) or not SHA.fullmatch(item.get('asset_id', ''))
++                or not SHA.fullmatch(item.get('revision', '')) or item.get('media_type') != 'video'
++                or type(item.get('size_bytes')) is not int or item['size_bytes'] <= 0
++                or not isinstance(item.get('filename'), str) or not 0 < len(item['filename']) <= 255
++                or type(item.get('width')) is not int or not 0 < item['width'] <= 65536
++                or type(item.get('height')) is not int or not 0 < item['height'] <= 65536
++                or type(item.get('duration_seconds')) not in (float, int)
++                or not 0 < item['duration_seconds'] < 10**9):
++            raise HTTPException(503, 'Invalid filesystem source metadata')
++        return item
++
++    def sync_page(self, offset, limit=100):
++        """One page for the existing leased filesystem discovery worker."""
++        try:
++            if not 0 <= offset or not 1 <= limit <= 100:
++                raise ValueError('Invalid source page')
++            page = self.store.data('/assets?limit=' + str(limit) + '&offset=' + str(offset))
++            items = [self.validate(i) for i in page['assets']]
++            next_offset = page['next_offset']
++            if len(items)>limit or (next_offset is not None and (type(next_offset) is not int or next_offset<=offset)):
++                raise ValueError('Invalid source cursor')
++            changed, repair = [], []
++            with self.runtime.db() as db:
++                for item in items:
++                    key = item['asset_id']
++                    old = db.execute('SELECT source,locator,revision FROM media_assets WHERE id=?',(key,)).fetchone()
++                    if old and (old[0], old[1]) != (NAME, key):
++                        raise ValueError('Asset identity collision')
++                    if not old or old[2] != item['revision']:
++                        db.execute('INSERT INTO media_assets VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET '
++                                   'filename=excluded.filename,revision=excluded.revision,size=excluded.size',
++                                   (key, NAME, key, item['filename'], item['revision'], item['size_bytes']))
++                        changed.append(key)
++                    row = db.execute("SELECT payload FROM media_representations WHERE asset_id=? AND kind='original'",(key,)).fetchone()
++                    if not row or json.loads(row[0]).get('revision') != item['revision']:
++                        repair.append(item)
++                    elif getattr(self.runtime, 'native', None) and not db.execute(
++                        'SELECT 1 FROM retrieval_records WHERE id=? AND revision=?',
++                        ('asset:' + key, item['revision'])).fetchone():
++                        repair.append(item)
++            for item in repair:
++                self.runtime.record_representation(item['asset_id'], 'original', item['revision'],
++                    'verified', ['read','seek','stream'], {'duration_seconds':item['duration_seconds'],
++                    'width':item['width'],'height':item['height'],'source_id':self.store.identity})
++            for key in set(changed) | {item['asset_id'] for item in repair}:
++                if hasattr(self.runtime, 'native'):
++                    self.runtime.native.retrieval.upsert_metadata(self.runtime.get(key))
++            self.available = True
++            return next_offset, len(changed)
++        except (HTTPException, OSError, ValueError, KeyError, TypeError):
++            self.available = False  # Retain catalog records while disconnected.
++            raise
++
++    def resolve(self, asset):
++        key, revision = asset['locator'], asset['revision']
++        if not SHA.fullmatch(key) or not SHA.fullmatch(revision):
++            raise HTTPException(409, 'Invalid filesystem identity')
++        item = self.validate(self.store.data('/assets/' + key + '?revision=' + revision))
++        if item['asset_id'] != key or item['revision'] != revision or item['size_bytes'] != asset['size_bytes']:
++            raise HTTPException(409, 'Filesystem source revision changed')
++        bound = FilesStore.__new__(FilesStore)
++        bound.__dict__.update(self.store.__dict__)
++        bound.asset_id = key
++        return RemoteOriginal(bound, revision, item['size_bytes'], filename=item['filename'])
++
++    def duration(self, asset):
++        key, revision = asset['locator'], asset['revision']
++        item = self.validate(self.store.data('/assets/' + key + '?revision=' + revision))
++        if item['asset_id'] != key or item['revision'] != revision:
++            raise HTTPException(409, 'Filesystem source revision changed')
++        return item['duration_seconds']
++
++    def artwork(self, asset):
++        key, revision = asset['asset_id'], asset['revision']
++        item = self.validate(self.store.data('/assets/' + key + '?revision=' + revision))
++        if item['asset_id'] != key or item['revision'] != revision or not item.get('artwork_available'):
++            return None
++        with self.store._request('/assets/' + key + '/artwork?revision=' + revision) as response:
++            if (response.headers.get('X-BlackBox-Files-Source-ID') != self.store.identity
++                    or response.headers.get('Content-Type', '').split(';')[0] != 'image/jpeg'):
++                raise HTTPException(503, 'Invalid filesystem artwork')
++            data = response.read(2*1024**2+1)
++        if len(data)>2*1024**2 or not data.startswith(b'\xff\xd8'):
++            raise HTTPException(503, 'Invalid filesystem artwork')
++        return data
+diff --git a/bridge/filesystem_discovery.py b/bridge/filesystem_discovery.py
+index 9403b2d..0c080f9 100644
+--- a/bridge/filesystem_discovery.py
++++ b/bridge/filesystem_discovery.py
+@@ -10,6 +10,7 @@ import os
+ from pathlib import Path
+ import time
+ import uuid
++from fastapi import HTTPException
+ 
+ 
+ VIDEO_EXTENSIONS = {'.mov', '.mp4', '.mkv', '.webm', '.m4v', '.avi'}
+@@ -32,15 +33,19 @@ class FilesystemDiscovery:
+         names = json.loads(os.getenv('MEDIA_DISCOVERY_SOURCES', '[]'))
+         if not isinstance(names, list) or any(not isinstance(n, str) for n in names):
+             raise ValueError('Invalid filesystem discovery source configuration')
+-        return sorted(set(n for n in names if n in self.runtime.sources()
+-                          and n not in ('productions', 'apple_photos')))
++        enabled = set(n for n in names if n in self.runtime.sources()
++                      and n not in ('productions', 'apple_photos'))
++        if getattr(self.runtime, 'desktop_files', None):
++            enabled.add('desktop_filesystem')
++        return sorted(enabled)
+ 
+     def step(self, source, limit=100):
+         """Process one bounded directory page. A lease protects concurrent workers."""
+         if source not in self.enabled() or not 1 <= limit <= 100:
+             raise ValueError('Filesystem discovery source or limit not authorized')
+-        root = Path(self.runtime.sources()[source]).resolve(strict=True)
+-        if not root.is_dir():
++        remote = source == 'desktop_filesystem' and getattr(self.runtime, 'desktop_files', None)
++        root = None if remote else Path(self.runtime.sources()[source]).resolve(strict=True)
++        if not remote and not root.is_dir():
+             raise ValueError('Filesystem discovery source unavailable')
+         now, owner = self.clock(), uuid.uuid4().hex
+         with self.runtime.db() as db:
+@@ -65,6 +70,16 @@ class FilesystemDiscovery:
+                                (self.clock() + 60, source, owner))
+                 return {'state': 'complete', 'registered': 0}
+             relative, cursor = directory
++            if remote:
++                next_offset, registered = remote.sync_page(int(cursor or 0), limit)
++                with self.runtime.db() as db:
++                    db.execute('BEGIN IMMEDIATE')
++                    lease = db.execute('SELECT owner FROM filesystem_discovery_sources WHERE source=?', (source,)).fetchone()
++                    if not lease or lease[0] != owner:
++                        return {'state':'superseded','registered':registered}
++                    db.execute('UPDATE filesystem_discovery_dirs SET cursor=?,done=? WHERE source=? AND directory=?',
++                               (str(next_offset or 0),int(next_offset is None),source,relative))
++                return {'state':'advanced','registered':registered}
+             path = root / relative
+             if relative and (not path.exists() or path.is_symlink()):
+                 # A directory may disappear during a scan. Do not detach any
+@@ -130,7 +145,7 @@ class FilesystemDiscovery:
+             for source in self.enabled():
+                 try:
+                     await asyncio.to_thread(self.step, source)
+-                except (OSError, ValueError):
++                except (OSError, ValueError, HTTPException):
+                     # An unavailable root is not evidence that its assets
+                     # were deleted. Retry later without advancing the cursor.
+                     continue
+diff --git a/bridge/photo_thumbnails.py b/bridge/photo_thumbnails.py
+index 4318236..bc23909 100644
+--- a/bridge/photo_thumbnails.py
++++ b/bridge/photo_thumbnails.py
+@@ -313,11 +313,17 @@ class FilesystemProvider(MediaProvider):
+         # Mounted SMB/NFS/NAS paths use the existing read-only root resolver.
+         import asyncio
+         try:
++            if asset['source']=='desktop_filesystem' and getattr(runtime,'desktop_files',None):
++                data=await asyncio.to_thread(runtime.desktop_files.artwork,asset)
++                if data:return data,'ready'
+             current,path=await asyncio.to_thread(self.open,asset['asset_id'],runtime)
+             if current['revision']!=asset['revision']:return None,'source_changed'
+-            data=await runtime.pipe(['ffmpeg','-nostdin','-v','error','-threads','1','-ss','0','-i',str(path),
+-                '-frames:v','1','-vf',"scale='min(320,iw)':'min(320,ih)':force_original_aspect_ratio=decrease",
+-                '-an','-c:v','mjpeg','-f','image2pipe','pipe:1'],500_000,timeout=12)
++            from contextlib import nullcontext
++            gateway=path.encoder_gateway() if getattr(path,'original_source',False) else nullcontext(str(path))
++            with gateway as url:
++                data=await runtime.pipe(['ffmpeg','-nostdin','-v','error','-threads','1','-ss','0','-i',url,
++                    '-frames:v','1','-vf',"scale='min(320,iw)':'min(320,ih)':force_original_aspect_ratio=decrease",
++                    '-an','-c:v','mjpeg','-f','image2pipe','pipe:1'],500_000,timeout=12)
+             again,_=await asyncio.to_thread(self.open,asset['asset_id'],runtime)
+             if again['revision']!=asset['revision']:return None,'source_changed'
+             with Image.open(BytesIO(data)) as image:
+diff --git a/bridge/production.py b/bridge/production.py
+index 8557129..73baaf8 100644
+--- a/bridge/production.py
++++ b/bridge/production.py
+@@ -1841,7 +1841,15 @@ CREATE TABLE IF NOT EXISTS render_requests(revision_id TEXT PRIMARY KEY,request_
+                 source=db.execute('SELECT source,revision FROM media_assets WHERE id=?',(asset,)).fetchone()
+                 if not source:raise ValueError('Composition source unavailable')
+                 refs=db.execute("SELECT n.payload FROM native_assets n JOIN media_agents a ON a.id=n.agent_id WHERE n.asset_id=? AND a.revoked=0",(asset,)).fetchall()
+-                sources[asset]={'provider':source[0],'revision':source[1],'references':[metadata for ref in refs if (metadata:=current_native_reference(ref[0])) is not None]}
++                references=[metadata for ref in refs if (metadata:=current_native_reference(ref[0])) is not None]
++                if source[0]=='desktop_filesystem':
++                    record=db.execute("SELECT payload FROM media_representations WHERE asset_id=? AND kind='original'",(asset,)).fetchone()
++                    metadata=safe_json_object(record[0]) if record else None
++                    if (metadata and metadata.get('revision')==source[1] and metadata.get('status')=='verified'
++                            and isinstance(metadata.get('evidence'),dict)):
++                        references=[{'revision':source[1],'media_type':'video',
++                                     'duration':metadata['evidence'].get('duration_seconds')}]
++                sources[asset]={'provider':source[0],'revision':source[1],'references':references}
+             key=item['recipe_revision']
+             if key not in recipes:
+                 recipe=db.execute('SELECT payload FROM recipe_revisions WHERE id=?',(key,)).fetchone()
+diff --git a/bridge/render_plan.py b/bridge/render_plan.py
+index 5cb2ead..0a5ba05 100644
+--- a/bridge/render_plan.py
++++ b/bridge/render_plan.py
+@@ -53,7 +53,7 @@ def build_render_plan(composition, recipes, selections, sources):
+         require(item['timeline_start'] == offset and item['duration'] == length, 'Noncontiguous or inconsistent timeline')
+         current = sources.get(source['asset_id'])
+         require(current and current['revision'] == source['revision'], 'Composition source is stale or unavailable')
+-        require(current['provider'] == 'apple_photos', 'Unsupported source provider')
++        require(current['provider'] in ('apple_photos', 'desktop_filesystem'), 'Unsupported source provider')
+         require(any(eligible_video_reference(ref,source['revision'],end) for ref in current['references']), 'Authorized current video reference or duration unavailable')
+         selection = selections.get(item['selection_id'])
+         require(selection and selection['asset_id'] == source['asset_id'] and selection['revision'] == source['revision'], 'Saved selection source mismatch')
+diff --git a/tests/test_desktop_files.py b/tests/test_desktop_files.py
+new file mode 100644
+index 0000000..e1e0193
+--- /dev/null
++++ b/tests/test_desktop_files.py
+@@ -0,0 +1,52 @@
++import io
++
++import pytest
++from fastapi import FastAPI, HTTPException
++from fastapi.testclient import TestClient
++
++from bridge.assets import Runtime, install
++from bridge.desktop_files import DesktopFiles, FilesStore, NAME
++from bridge.inventory import Inventory
++from bridge.filesystem_discovery import FilesystemDiscovery
++
++
++class Store:
++    identity = 'desktop_source_identity'
++
++    def __init__(self):
++        self.offline = False
++        self.item = {'asset_id':'a'*64,'revision':'b'*64,'filename':'clip.mp4',
++            'size_bytes':10,'media_type':'video','duration_seconds':2.,'width':32,'height':32}
++
++    def data(self, path):
++        if self.offline:raise HTTPException(503)
++        if path.startswith('/assets?'):
++            return {'source_id':self.identity,'assets':[self.item],'next_offset':None}
++        return {**self.item,'source_id':self.identity}
++
++
++def test_registration_revision_outage_and_playback(tmp_path, monkeypatch):
++    runtime=Runtime(Inventory(tmp_path/'catalog.sqlite3'))
++    store=Store();remote=DesktopFiles(runtime,store);runtime.desktop_files=remote
++    discovery=FilesystemDiscovery(runtime)
++    assert discovery.step(NAME)['registered']==1
++    asset=runtime.get('a'*64)
++    assert asset['source']==NAME and runtime.source_duration(asset['asset_id'],asset['revision'])==2.
++    assert runtime.catalog()[0]['asset_id']==asset['asset_id']
++    assert runtime.get(asset['asset_id'])['representations'][0]['kind']=='original'
++    monkeypatch.setattr(FilesStore,'open_range',lambda self,digest,size,start,length:io.BytesIO(b'0123456789'[start:start+length]))
++    app=FastAPI()
++    def auth(req):
++        if req.headers.get('x-test-owner')!='yes':raise HTTPException(401)
++    install(app,runtime,auth)
++    with TestClient(app) as client:
++        url='/api/assets/'+asset['asset_id']+'/stream?revision='+asset['revision']
++        assert client.get(url).status_code==401
++        response=client.get(url,headers={'x-test-owner':'yes','Range':'bytes=2-4'})
++        assert response.status_code==206 and response.content==b'234'
++    store.item['revision']='c'*64
++    remote.sync_page(0)
++    assert runtime.get(asset['asset_id'])['revision']=='c'*64
++    store.offline=True
++    with pytest.raises(HTTPException):remote.sync_page(0)
++    assert not remote.available and runtime.get(asset['asset_id'])['revision']=='c'*64
+diff --git a/tests/test_render_plan.py b/tests/test_render_plan.py
+index 1ca0d72..6e9f1a9 100644
+--- a/tests/test_render_plan.py
++++ b/tests/test_render_plan.py
+@@ -22,6 +22,15 @@ def fixture():
+ 
+ 
+ class RenderPlanTests(unittest.TestCase):
++    def test_mixed_desktop_and_photos_preflight(self):
++        c, r, s, sources = fixture()
++        sources['asset1']['provider'] = 'desktop_filesystem'
++        plan = build_render_plan(c, r, s, sources)
++        self.assertEqual(len(plan['plan']['segments']), 2)
++        self.assertFalse(plan['render_authorized'])
++        sources['asset1']['references'] = []
++        with self.assertRaises(ValueError):
++            build_render_plan(c, r, s, sources)
+     def test_deterministic_private_metadata_only(self):
+         inputs = fixture()
+         before = copy.deepcopy(inputs)

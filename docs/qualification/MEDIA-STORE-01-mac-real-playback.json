@@ -1,0 +1,41 @@
+{
+  "evidence": "Running MacBook BlackBox gateway container, real existing published derivatives",
+  "authenticated_ranges": {
+    "assets": 1,
+    "random_first_byte_including_connection_ms": {"n": 20, "p50": 36.689, "p95": 42.627, "p99": 46.24},
+    "sequential_first_byte_including_connection_ms": {"n": 4, "p50": 39.024, "p95": 43.51, "p99": 43.51},
+    "sequential_payload_mib_per_s": 7.533,
+    "four_reader_first_byte_ms": {"n": 8, "p50": 46.733, "p95": 49.751, "p99": 49.751},
+    "four_reader_payload_mib_per_s": 4.582,
+    "payload_bytes": 3932160,
+    "payload_amplification": 1.0,
+    "local_byte_equality_verified": true,
+    "wire_amplification_measured": false
+  },
+  "first_decoded_frame": {
+    "assets": 1,
+    "local_full_copy_prefix_ms": {"n": 5, "p50": 81.806, "p95": 293.469, "p99": 293.469},
+    "authenticated_desktop_range_ms": {"n": 5, "p50": 117.435, "p95": 135.203, "p99": 135.203},
+    "max_range_bytes": 1048576,
+    "actual_hot_cache_measured": false
+  },
+  "seek_decode": {
+    "assets": 1,
+    "start_forward_backward_replay_frame_equality": true,
+    "remote_decode_ms_by_step": [116.979, 277.567, 166.066, 160.965],
+    "range_requests": 4,
+    "proxy_payload_bytes_sent": 7732985,
+    "reserved_byte_ceiling": 67108864
+  },
+  "continuous_decode": {
+    "assets": 1,
+    "seconds": 3.0,
+    "audio_present": true,
+    "local_and_remote_decoded_frame_hashes_and_timestamps_equal": true,
+    "range_requests": 1,
+    "proxy_payload_bytes_sent": 4505337
+  },
+  "conditions": "OS caches not flushed. FFmpeg decoded raw frames; separate selected assets may be used across tests.",
+  "presented_frames_measured": false,
+  "audio_continuity_measured": false
+}

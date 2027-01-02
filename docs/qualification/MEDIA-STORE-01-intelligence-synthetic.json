@@ -1,0 +1,12 @@
+{
+  "evidence": "Synthetic frozen-export copy and isolated restore on the verified desktop backup volume",
+  "files": 4,
+  "bytes": 8255,
+  "sqlite_integrity_checked": 1,
+  "sqlite_query_verified": true,
+  "inventory_and_hashes_verified": true,
+  "vector_payload": "opaque synthetic fixture",
+  "coordinated_production_snapshot_verified": false,
+  "production_vector_restore_verified": false,
+  "authoritative_database_migrated": false
+}

@@ -33,6 +33,7 @@ from app.services.library_service import LibraryService
 from app.services.live_session_service import LiveSessionService
 from app.storage.auto_reindex import AutoReindexer
 from app.storage.sources import SourceRegistry
+from app.sources.registry import SourceAdapters
 
 
 def _ensure_dir(path: Path) -> Path:
@@ -93,11 +94,12 @@ def build_services(
         ingest_claim_service=ingest_claim_service,
     )
 
+    source_adapters = SourceAdapters(source_registry, settings)
     services = RuntimeServices(
         source_registry=source_registry,
         node_registry=node_registry,
-        source_adapters=None,
-        library_service=LibraryService(source_registry=source_registry),
+        source_adapters=source_adapters,
+        library_service=LibraryService(source_registry=source_registry, adapters=source_adapters),
         ingest_registry=ingest_registry,
         ingest_claim_service=ingest_claim_service,
         live_session_registry=live_session_registry,

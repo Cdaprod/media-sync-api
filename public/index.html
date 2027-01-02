@@ -142,6 +142,16 @@
       <div class="sidebar-block">
         <div class="section-title">Sources <span class="badge" aria-live="polite">active</span></div>
         <div id="sources" class="sources-grid"></div>
+        <button id="photo-source-access" class="btn" type="button" hidden>Connect Apple Photos</button>
+        <dialog id="photo-source-dialog">
+          <form id="photo-source-form">
+            <label>Explorer access token <input id="photo-source-token" type="password" autocomplete="off" required /></label>
+            <p>Desktop storage credentials stay on the server.</p>
+            <button type="submit">Connect</button>
+            <button id="photo-source-cancel" type="button">Cancel</button>
+          </form>
+        </dialog>
+        <div id="photo-source-status" class="muted" role="status"></div>
       </div>
 
       <div class="sidebar-block">
@@ -404,6 +414,75 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
     const selectedMedia = new Set();
     let currentMedia = [];
     let mediaScope = 'project';
+    let photoNextPage = null;
+    const photoAccess = document.getElementById('photo-source-access');
+    const photoDialog = document.getElementById('photo-source-dialog');
+    const photoToken = document.getElementById('photo-source-token');
+    const photoStatus = document.getElementById('photo-source-status');
+    const photoMore = document.createElement('button');
+    photoMore.type = 'button';
+    photoMore.className = 'btn';
+    photoMore.textContent = 'Load more Apple Photos';
+    photoMore.hidden = true;
+    mediaList.after(photoMore);
+
+    function setPhotoPage(project, cursor, query = '') {
+      photoNextPage = cursor ? {project, cursor, query} : null;
+      photoMore.hidden = !photoNextPage;
+    }
+    async function photoPage(project, cursor, term = '') {
+      const query = new URLSearchParams({source:project.source});
+      if (cursor) query.set('cursor', cursor);
+      if (term) query.set('query', term);
+      const response = await fetch('/api/projects/' + encodeURIComponent(project.name) + '/media?' + query);
+      if (!response.ok) throw new Error('Apple Photos source unavailable');
+      return response.json();
+    }
+    async function updatePhotoAccess() {
+      try {
+        const response = await fetch('/api/source-session/status');
+        if (!response.ok) return;
+        const status = await response.json();
+        photoAccess.hidden = !status.configured;
+        photoAccess.dataset.connected = status.authenticated ? '1' : '0';
+        photoAccess.textContent = status.authenticated ? 'Disconnect Apple Photos' : 'Connect Apple Photos';
+      } catch (_) { /* Filesystem browsing remains available. */ }
+    }
+    photoAccess.addEventListener('click', async () => {
+      if (photoAccess.dataset.connected !== '1') { photoDialog.showModal(); return; }
+      await fetch('/api/source-session', {method:'DELETE'});
+      if (activeProject?.source === 'apple_photos') activeProject = null;
+      await updatePhotoAccess();
+      await Promise.all([loadSources(), loadProjects()]);
+    });
+    document.getElementById('photo-source-cancel').onclick = () => photoDialog.close();
+    photoDialog.addEventListener('close', () => { photoToken.value = ''; });
+    document.getElementById('photo-source-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      try {
+        const response = await fetch('/api/source-session', {method:'POST', headers:{Authorization:'Bearer ' + photoToken.value}});
+        if (!response.ok) throw new Error('Source access denied');
+        photoDialog.close();
+        photoStatus.textContent = '';
+        await updatePhotoAccess();
+        await Promise.all([loadSources(), loadProjects()]);
+      } catch (error) { photoStatus.textContent = error.message; }
+      finally { photoToken.value = ''; }
+    });
+    photoMore.addEventListener('click', async () => {
+      const page = photoNextPage;
+      if (!page) return;
+      photoMore.disabled = true;
+      try {
+        const result = await photoPage(page.project, page.cursor, page.query);
+        if (photoNextPage !== page) return;
+        const known = new Set(currentMedia.map(item => item.asset_uuid || item.relative_path));
+        currentMedia.push(...(result.media || []).filter(item => !known.has(item.asset_uuid || item.relative_path)));
+        setPhotoPage(page.project, result.next_cursor, page.query);
+        applyMediaFilter();
+      } catch (error) { photoStatus.textContent = error.message; }
+      finally { photoMore.disabled = false; }
+    });
 
     const formatBytes = (bytes) => {
       if (!bytes || Number.isNaN(bytes)) return '0 B';
@@ -542,10 +621,16 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
         card.className = 'source-card';
         const reachability = source.accessible ? 'reachable' : 'unreachable (check mount)';
         const enabled = source.enabled ? 'enabled' : 'disabled';
-        card.innerHTML = `<strong>${source.name}</strong><br />`
-          + `<span class="muted">${source.root}</span><br />`
-          + `<span class="source-status ${source.enabled ? '' : 'disabled'}">${enabled}</span>`
-          + ` • ${reachability}`;
+        const name = document.createElement('strong');
+        name.textContent = source.name;
+        const root = document.createElement('span');
+        root.className = 'muted';
+        root.textContent = source.root || 'BlackBox gateway';
+        const state = document.createElement('span');
+        state.className = 'source-status' + (source.enabled ? '' : ' disabled');
+        state.textContent = enabled;
+        card.append(name, document.createElement('br'), root, document.createElement('br'), state,
+          document.createTextNode(' • ' + reachability));
         sourcesEl.appendChild(card);
       });
     }
@@ -612,8 +697,8 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
       mediaScope = 'project';
       selectedMedia.clear();
       updateSelectionStatus();
-      uploadPanel.classList.remove('hidden');
-      orientationPanel.classList.remove('hidden');
+      uploadPanel.classList.toggle('hidden', project.source === 'apple_photos');
+      orientationPanel.classList.toggle('hidden', project.source === 'apple_photos');
       mediaEl.classList.remove('hidden');
       mediaTitle.textContent = `Media in ${project.name}`;
       crumbText.textContent = `${project.source || 'primary'} • ${project.name}`;
@@ -633,6 +718,7 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
     }
 
     async function loadMedia() {
+      setPhotoPage(null, null);
       if (!activeProject) {
         mediaScope = 'project';
         mediaList.innerHTML = '<div class="empty-state">Select a project to view media.</div>';
@@ -646,11 +732,14 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
       videoPlayer.removeAttribute('src');
       mediaMeta.textContent = '';
       mediaTitle.textContent = `Media in ${name}`;
-      const query = source ? `?source=${encodeURIComponent(source)}` : '';
+      const query = source === 'apple_photos'
+        ? '?' + new URLSearchParams({source, query:assetFilter.value.trim().slice(0, 300)})
+        : (source ? `?source=${encodeURIComponent(source)}` : '');
       try {
         const response = await fetch(`/api/projects/${encodeURIComponent(name)}/media${query}`);
         if (!response.ok) throw new Error('Failed to load media list');
         const payload = await response.json();
+        if (source === 'apple_photos') setPhotoPage(activeProject, payload.next_cursor, assetFilter.value.trim().slice(0, 300));
         mediaScope = 'project';
         currentMedia = sortMediaByRecent(payload.media || []);
         applyMediaFilter();
@@ -660,6 +749,7 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
     }
 
     async function loadAllMedia(projects) {
+      setPhotoPage(null, null);
       mediaScope = 'all';
       selectedMedia.clear();
       updateSelectionStatus();
@@ -674,11 +764,14 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
       }
       const gathered = [];
       for (const project of projects) {
-        const query = project.source ? `?source=${encodeURIComponent(project.source)}` : '';
+        const query = project.source === 'apple_photos'
+          ? '?' + new URLSearchParams({source:project.source, query:assetFilter.value.trim().slice(0, 300)})
+          : (project.source ? `?source=${encodeURIComponent(project.source)}` : '');
         try {
           const response = await fetch(`/api/projects/${encodeURIComponent(project.name)}/media${query}`);
           if (!response.ok) throw new Error('Failed to load media list');
           const payload = await response.json();
+          if (project.source === 'apple_photos') setPhotoPage(project, payload.next_cursor, assetFilter.value.trim().slice(0, 300));
           const media = payload.media || [];
           media.forEach((item) => gathered.push({
             ...item,
@@ -700,7 +793,7 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
       }
       const term = (assetFilter.value || '').toLowerCase();
       const filtered = term
-        ? currentMedia.filter((item) => (item.relative_path || '').toLowerCase().includes(term))
+        ? currentMedia.filter((item) => (item.title || item.relative_path || '').toLowerCase().includes(term))
         : currentMedia.slice();
       renderMediaGrid(filtered);
     }
@@ -719,14 +812,22 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
         card.className = 'file-card';
         const isSelected = selectedMedia.has(item.relative_path);
         if (isSelected) card.classList.add('selected');
-        if (activeProject) {
+        if (activeProject && !item.read_only) {
           card.setAttribute('draggable', 'true');
           card.addEventListener('dragstart', (event) => attachDragData(event, item));
         }
 
         const name = document.createElement('div');
         name.className = 'name';
-        name.textContent = item.relative_path.split('/').pop();
+        name.textContent = item.title || item.relative_path.split('/').pop();
+        if (item.thumb_url && item.read_only) {
+          const artwork = document.createElement('img');
+          artwork.src = item.thumb_url;
+          artwork.alt = '';
+          artwork.loading = 'lazy';
+          artwork.style.maxWidth = '100%';
+          card.appendChild(artwork);
+        }
 
         const meta = document.createElement('div');
         meta.className = 'meta';
@@ -749,7 +850,7 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
           card.classList.toggle('selected', selectedMedia.has(item.relative_path));
           queue.textContent = selectedMedia.has(item.relative_path) ? 'Queued for Resolve' : 'Queue for Resolve';
         };
-        queue.disabled = !activeProject;
+        queue.disabled = !activeProject || !!item.read_only;
 
         const menu = document.createElement('div');
         menu.className = 'menu';
@@ -791,7 +892,7 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
         menuList.appendChild(reveal);
         menuList.appendChild(download);
         menuList.appendChild(copyLink);
-        menuList.appendChild(deleteButton);
+        if (!item.read_only) menuList.appendChild(deleteButton);
         menu.appendChild(menuButton);
         menu.appendChild(menuList);
 
@@ -1134,7 +1235,24 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
       sendToResolve();
     });
 
-    assetFilter.addEventListener('input', () => applyMediaFilter());
+    let photoSearchTimer, photoSearchGeneration = 0;
+    assetFilter.addEventListener('input', () => {
+      applyMediaFilter();
+      const generation = ++photoSearchGeneration;
+      clearTimeout(photoSearchTimer);
+      if (photoAccess.dataset.connected !== '1' || (activeProject && activeProject.source !== 'apple_photos')) return;
+      const project = activeProject || {name:'Apple-Photos', source:'apple_photos'};
+      const term = assetFilter.value.trim().slice(0, 300);
+      photoSearchTimer = setTimeout(async () => {
+        try {
+          const result = await photoPage(project, null, term);
+          if (generation !== photoSearchGeneration || (activeProject && activeProject.source !== 'apple_photos')) return;
+          currentMedia = [...currentMedia.filter(item => item.source !== 'apple_photos'), ...(result.media || [])];
+          setPhotoPage(project, result.next_cursor, term);
+          applyMediaFilter();
+        } catch (_) { /* Local search remains available. */ }
+      }, 250);
+    });
 
     mediaEl.addEventListener('dragover', (event) => {
       if (event.dataTransfer?.types?.includes('Files')) {
@@ -1152,10 +1270,24 @@ curl -X POST http://127.0.0.1:8787/api/projects/P1-Public-Accountability/media/d
     });
 
     document.addEventListener('DOMContentLoaded', () => {
+      updatePhotoAccess();
       loadSources();
       loadProjects();
       applyMediaFilter();
     });
+    setInterval(async () => {
+      if (document.hidden || photoAccess.dataset.connected !== '1') return;
+      const project = activeProject?.source === 'apple_photos' ? activeProject :
+        (!activeProject ? {name:'Apple-Photos', source:'apple_photos'} : null);
+      if (!project) return;
+      try {
+        const result = await photoPage(project, null, assetFilter.value.trim().slice(0, 300));
+        if (activeProject && activeProject.source !== 'apple_photos') return;
+        const known = new Set(currentMedia.map(item => item.asset_uuid || item.relative_path));
+        const added = (result.media || []).filter(item => !known.has(item.asset_uuid || item.relative_path));
+        if (added.length) { currentMedia = sortMediaByRecent([...added, ...currentMedia]); applyMediaFilter(); }
+      } catch (_) { /* Offline sources do not block local media. */ }
+    }, 30000);
   </script>
 </body>
 </html>

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "base_source_revision": "3ffe7d92ecfbf857f7a1125dc4fff819ae952b2b",
+  "qualification_script_sha256": "6bc308b1bc1d0ab7fa0f77f386e2ccf8cb42288a761ceda8105d605f4bad3433",
+  "prefix_script_sha256": "4574f5a236aca14b711e7845aae9d563791813f486ab3114805cb6399ef7617a",
+  "additional_transport_run": {
+    "evidence": "synthetic, isolated Docker TLS loopback and host bind; no remote client",
+    "conditions": {
+      "payload_bytes": 16777216,
+      "range_bytes": 262144,
+      "parallel_readers": 8,
+      "tls": "validated localhost test CA"
+    },
+    "connect_ms": {
+      "n": 30,
+      "p50": 0.052,
+      "p95": 0.102,
+      "p99": 0.114
+    },
+    "tls_handshake_ms": {
+      "n": 30,
+      "p50": 1.523,
+      "p95": 1.902,
+      "p99": 1.92
+    },
+    "cold_first_range_ms": 15.571,
+    "warm_range_ms": {
+      "n": 80,
+      "p50": 11.747,
+      "p95": 19.101,
+      "p99": 56.91
+    },
+    "warm_first_body_byte_read_ms": {
+      "n": 80,
+      "p50": 11.51,
+      "p95": 17.536,
+      "p99": 21.026
+    },
+    "sequential_ms": {
+      "n": 3,
+      "p50": 123.671,
+      "p95": 136.352,
+      "p99": 136.352
+    },
+    "sequential_mib_s": 125.645,
+    "parallel_64_ranges_ms": 352.226,
+    "parallel_mib_s": 45.425,
+    "initial_chunk_ms": 103.607,
+    "resume_remaining_ms": 456.032,
+    "upload_mib_s": 26.314,
+    "restart_resume": true,
+    "invalid_tls_rejected": true,
+    "scopes_verified": true,
+    "cross_process_writer_lock": true,
+    "interrupted_read_resume": true,
+    "allocated_bytes_estimate": 16777216,
+    "storage_amplification_estimate": 1,
+    "range_payload_transfer_amplification": 1,
+    "server_rss": "95768 kB",
+    "current_server_cpu_seconds": 2.52,
+    "prior_server_cpu_seconds": 0.802,
+    "client_cpu_seconds": 1.612
+  },
+  "notes": [
+    "Supplemental run adds 20 interrupted downloads and verifies each resumed range. Test script was updated after the three primary runs.",
+    "Prefix results use synthetic decoded frame and audio comparisons. Network scenarios are modeled."
+  ]
+}

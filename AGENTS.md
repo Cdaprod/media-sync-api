@@ -1,3 +1,62 @@
+## MEDIA-FILES-01
+
+Keep existing desktop recordings in place. The private, read-only source
+contract is in `docs/contracts/blackbox-files-v1.md`. BlackBox owns catalog,
+intelligence, authorization and PhotoKit retrieval. The canonical object origin
+and ACQUISITION-02 remain independent. Coordinate adapter changes through issue
+#179, BlackBox issue #68 and the centralized MacBook Handoff checkpoint.
+Preserve active MacBook work. Verify the volume identity and private TLS trust
+before activation. Never put credentials or private asset identifiers in GitHub
+or Handoff. Do not change retrieval budgets or delete media.
+The commissioned filesystem listener is separate from the canonical origin.
+Preserve the protected MacBook release overlay on bridge recreation. Current
+qualification and rollback details are in `docs/MEDIA-FILES-01.md` and the
+associated receipt. Mixed metadata preflight does not authorize a render.
+
+## MEDIA-STORE-01
+
+Preserve the private canonical object origin contract in
+`docs/contracts/blackbox-object-v1.md`. BlackBox owns source revisions,
+representation manifests and end-user authorization. This repository owns
+immutable derivative bytes and authenticated range delivery. Do not add
+PhotoKit acquisition, a second catalog or a retrieval ledger here.
+
+Use isolated synthetic fixtures by default. Real-media qualification requires
+explicit owner authorization and must retain all existing durable copies.
+Keep the public application separate from the private TLS listener and verify
+the host volume identity before any activation. New production deployments,
+private-media transfers, network or credential changes and durable eviction
+require owner authorization. Never change BlackBox retrieval budgets. Coordinate
+contract changes through issue #179 and BlackBox issue #68. Record exact
+revisions and test evidence in Handoff when the project is registered.
+The authorized desktop commissioning and its recovery evidence are in
+`docs/MEDIA-STORE-01.md`. Keep credentials and private media identifiers out of
+GitHub and Handoff.
+
+## MEDIA-SOURCE-01
+
+The optional PhotoKit source is a read-only BlackBox gateway adapter. Keep
+filesystem sources and Explorer source-agnostic. Never trigger PhotoKit
+acquisition, change retrieval budgets, copy original media, or give clients
+desktop service credentials. Coordinate the publication contract in
+`docs/contracts/photokit-source-v1.md` with BlackBox issue #68 and Handoff.
+Keep the adapter disabled until the gateway contract and scoped access have
+been qualified. Preserve the active MacBook PLAYBACK-01 workstream.
+
+Keep the original CDA-MACBOOK Handoff MCP runtime authoritative. Use the
+existing authenticated connector and linked BlackBox checkpoint while native
+desktop registration is pending. Do not deploy another Handoff server or
+bypass native grants. After commissioning, keep the private origin running
+and treat this workstream as storage maintenance. The production intelligence
+restore evidence is in `docs/qualification/MEDIA-STORE-01-intelligence-production.json`.
+Keep restored intelligence isolated and preserve existing durable media.
+
+### Latest Implementation Notes (2026-12-31)
+- Added an opt-in private BlackBox object API with separate read/write credentials,
+  volume identity checks, bounded resumable uploads and verified range delivery.
+  Public source roots cannot overlap the private volume. See README for setup;
+  existing deployments remain disabled until explicitly configured.
+
 ### Latest Implementation Notes (2026-04-06)
 - Render-layer continuity follow-up: `FocusTransitionOrchestrator.closeFocusTransition` now retains the mounted proxy renderer tree on close (opacity/pointer suppression only) instead of unmounting, enabling same-asset close/open reuse of the active proxy subtree.
 - `useVideoOwnershipHandoff` now returns poster-threaded state (`hasPoster`, `posterShown`, `posterUrl`), and `ExplorerApp` threads those values onto active proxy card/video datasets for render-lane visibility/debug authority.

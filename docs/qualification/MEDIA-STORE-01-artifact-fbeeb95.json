@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "source_revision": "fbeeb950c95862b7dce3de8c04406f623ec50101",
+  "image_id": "sha256:73ae979bd8928baf21c3c100783403b87929a34e51c3b1a2164bde4469fec996",
+  "image_archive_sha256": "613ad40751b5ca909e84f90c9e7bc342c71d46ce42a0163d8e8a496cd0d0789a",
+  "image_archive_bytes": 62536192,
+  "source_archive_sha256": "e94bf630dcf4259b79c2b60832ba0a8c67e361b03088721b5c2f879f80786325",
+  "artifact_name": "blackbox-origin-image.tar",
+  "runtime_uid": 10001,
+  "tests": {
+    "full_non_e2e": {
+      "passed": 260,
+      "skipped": 1,
+      "warnings": 2
+    },
+    "focused_image_pytest_passed": 9,
+    "synthetic_tls": {
+      "evidence": "synthetic, isolated Docker TLS loopback and host bind; no remote client",
+      "conditions": {
+        "payload_bytes": 16777216,
+        "range_bytes": 262144,
+        "parallel_readers": 8,
+        "tls": "validated localhost test CA"
+      },
+      "connect_ms": {
+        "n": 30,
+        "p50": 0.053,
+        "p95": 0.103,
+        "p99": 0.105
+      },
+      "tls_handshake_ms": {
+        "n": 30,
+        "p50": 1.47,
+        "p95": 1.818,
+        "p99": 1.861
+      },
+      "cold_first_range_ms": 17.287,
+      "warm_range_ms": {
+        "n": 80,
+        "p50": 11.718,
+        "p95": 12.629,
+        "p99": 52.526
+      },
+      "warm_first_body_byte_read_ms": {
+        "n": 80,
+        "p50": 11.512,
+        "p95": 12.353,
+        "p99": 13.719
+      },
+      "sequential_ms": {
+        "n": 3,
+        "p50": 122.55,
+        "p95": 124.616,
+        "p99": 124.616
+      },
+      "sequential_mib_s": 131.036,
+      "parallel_64_ranges_ms": 326.12,
+      "parallel_mib_s": 49.062,
+      "initial_chunk_ms": 111.781,
+      "resume_remaining_ms": 495.98,
+      "upload_mib_s": 24.195,
+      "restart_resume": true,
+      "invalid_tls_rejected": true,
+      "scopes_verified": true,
+      "cross_process_writer_lock": true,
+      "interrupted_read_resume": true,
+      "allocated_bytes_estimate": 16777216,
+      "storage_amplification_estimate": 1,
+      "range_payload_transfer_amplification": 1,
+      "server_rss": "95856 kB",
+      "current_server_cpu_seconds": 2.94,
+      "prior_server_cpu_seconds": 1.182,
+      "client_cpu_seconds": 1.876
+    }
+  },
+  "status": "Prepared locally. No production deployment or registry publication."
+}

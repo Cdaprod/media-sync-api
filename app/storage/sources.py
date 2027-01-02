@@ -11,6 +11,7 @@ Example:
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Iterable, List
@@ -49,6 +50,11 @@ class Source(BaseModel):
         if not str(self.root):
             raise ValueError("Source root cannot be empty")
         resolved = Path(self.root).expanduser().resolve()
+        private = os.getenv("BLACKBOX_OBJECT_ROOT")
+        if private:
+            private_root = Path(private).expanduser().resolve()
+            if resolved == private_root or resolved in private_root.parents or private_root in resolved.parents:
+                raise ValueError("Public sources cannot overlap the private BlackBox store")
         object.__setattr__(self, "root", resolved)
         return self
 

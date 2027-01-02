@@ -1,0 +1,10 @@
+{
+  "evidence": "MacBook native Python 3.13 to private desktop origin over LAN",
+  "tls_chain_and_hostname_verified": true,
+  "anonymous_capacity_status": 401,
+  "conditions": "50 new HTTPS connections, no credentials, no media",
+  "tls_ms": {"n": 50, "p50": 12.464, "p95": 15.104, "p99": 30.231},
+  "anonymous_response_first_byte_ms": {"n": 50, "p50": 8.228, "p95": 11.153, "p99": 12.34},
+  "authenticated_range_latency_measured": false,
+  "presented_frame_latency_measured": false
+}
