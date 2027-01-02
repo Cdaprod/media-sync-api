@@ -26,7 +26,8 @@ _slots = threading.BoundedSemaphore(16)
 
 
 def signature(s):
-    return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+    # Windows path.stat and fstat can report different creation timestamps.
+    return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, None if os.name == "nt" else s.st_ctime_ns)
 
 
 def available_artwork(path):

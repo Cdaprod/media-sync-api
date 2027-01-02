@@ -12,7 +12,11 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+stage = 'configuration'
+
+
 def main():
+    global stage
     config = json.load(sys.stdin)
     with open(config['ca'], encoding='ascii') as ca:
         der = ssl.PEM_cert_to_DER_cert(ca.read())
@@ -21,15 +25,25 @@ def main():
     context = ssl.create_default_context(cafile=config['ca'])
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(),
                                          urllib.request.HTTPSHandler(context=context))
-    def request(path, token=None, method='GET', headers=None):
+    def request(path, token=None, method='GET', headers=None, origin=None):
         h = dict(headers or {})
         if token:
             h['Authorization'] = 'Bearer ' + token
-        return opener.open(urllib.request.Request(config['origin']+path, headers=h, method=method), timeout=30)
+        req = urllib.request.Request((origin or config['origin'])+path, headers=h, method=method)
+        for attempt in range(3):
+            try:
+                return opener.open(req, timeout=30)
+            except urllib.error.HTTPError:
+                raise
+            except urllib.error.URLError as exc:
+                if isinstance(exc.reason, ssl.SSLCertVerificationError) or attempt == 2:
+                    raise
+                time.sleep(1 + attempt)
+    stage = 'canonical-health'
     ready_deadline = time.monotonic()+60
     while True:
         try:
-            with request('/api/blackbox/v1/capacity', config['object_token']) as response:
+            with request('/api/blackbox/v1/capacity', config['object_token'], origin=config.get('canonical_origin')) as response:
                 if json.load(response)['store_id'] != config['store_id']:
                     raise ValueError('Canonical identity mismatch')
             break
@@ -39,12 +53,14 @@ def main():
             if isinstance(exc.reason, ssl.SSLCertVerificationError) or time.monotonic() >= ready_deadline:
                 raise
             time.sleep(2)
+    stage = 'unauthenticated-denial'
     try:
         request('/api/blackbox-files/v1/assets')
         raise ValueError('Unauthenticated request accepted')
     except urllib.error.HTTPError as exc:
         if exc.code != 401:
             raise
+    stage = 'inventory-readiness'
     deadline = time.monotonic()+420
     while True:
         try:
@@ -57,9 +73,14 @@ def main():
             if exc.code != 503 or time.monotonic() >= deadline:
                 raise
             time.sleep(5)
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, ssl.SSLCertVerificationError) or time.monotonic() >= deadline:
+                raise
+            time.sleep(2)
     if (page['source_id'] != config['source_id'] or page['next_offset'] is not None
             or len(page['assets']) < config['expected_minimum']):
         raise ValueError('Filesystem identity or pagination mismatch')
+    stage = 'range-qualification'
     count = 0
     for item in page['assets']:
         path = '/api/blackbox-files/v1/assets/'+item['asset_id']+'/content?revision='+item['revision']
@@ -79,5 +100,7 @@ if __name__ == '__main__':
     try:
         main()
     except Exception as exc:
-        print(json.dumps({'qualification_failed':type(exc).__name__}), file=sys.stderr)
+        reason = getattr(exc, 'reason', None)
+        print(json.dumps({'qualification_failed':type(exc).__name__, 'stage':stage,
+                          'reason':type(reason).__name__ if reason else None}), file=sys.stderr)
         sys.exit(1)

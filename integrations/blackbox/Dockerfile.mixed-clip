@@ -1,0 +1,3 @@
+FROM blackbox-companion-bridge:media-files-01-de57199-v2
+COPY patch-mixed-clip.py /tmp/patch-mixed-clip.py
+RUN python /tmp/patch-mixed-clip.py /app/native_agents.py

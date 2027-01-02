@@ -369,7 +369,7 @@ index 0000000..3a1f4ba
 +        return item['duration_seconds']
 +
 +    def artwork(self, asset):
-+        key, revision = asset['locator'], asset['revision']
++        key, revision = asset['asset_id'], asset['revision']
 +        item = self.validate(self.store.data('/assets/' + key + '?revision=' + revision))
 +        if item['asset_id'] != key or item['revision'] != revision or not item.get('artwork_available'):
 +            return None

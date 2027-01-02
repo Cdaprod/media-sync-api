@@ -8,6 +8,10 @@ const docker = '/Applications/Docker.app/Contents/Resources/bin/docker';
 const container = 'blackbox-companion-blackbox-bridge-1';
 const baseId = 'sha256:2f45d9b1b94e4722105ea8e1f926cb235a0f3247cc309fc9da350815452d180f';
 const candidate = 'blackbox-companion-bridge:media-files-01-de57199-v2';
+const upgraded = 'blackbox-companion-bridge:media-files-01-de57199-v3';
+const priorCandidateId = 'sha256:32ce21a0f32ea5f851bc30207ecd03caab20a30126ddab34e8589bec1c2d0c98';
+const artworkCandidate = 'blackbox-companion-bridge:media-files-01-de57199-v4';
+const clipCandidateId = 'sha256:293f772d7d52af1c19ca49a536060fea5112ad24a21c7f4496b4adc37a740bc3';
 const stateFile = path.join(stage, 'base.json');
 const overlay = path.join(stage, 'release-v2.yaml');
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -78,19 +82,29 @@ try {
       if (i.Image!==candidateId) throw Error('Unexpected image; rollback refused');
       up(state,env,[]); waitHealthy();
       console.log(JSON.stringify({rolledBack:true}));
-    } else if (mode==='deploy') {
-      if (i.Image!==state.imageId || state.imageId!==baseId
-          || JSON.parse(run(['image','inspect',candidate]))[0].Id!==candidateId)
+    } else if (mode==='deploy' || mode==='upgrade' || mode==='upgrade-artwork') {
+      const artwork = mode==='upgrade-artwork', upgrade = mode!=='deploy';
+      const target = artwork ? artworkCandidate : upgrade ? upgraded : candidate;
+      const previousOverlay = artwork ? [path.join(stage,'release-v3.yaml')] : upgrade ? [overlay] : [];
+      const nextOverlay = artwork ? [path.join(stage,'release-v4.yaml')] : upgrade ? [path.join(stage,'release-v3.yaml')] : [overlay];
+      if (i.Image!==(artwork ? clipCandidateId : upgrade ? priorCandidateId : state.imageId) || state.imageId!==baseId
+          || JSON.parse(run(['image','inspect',target]))[0].Id!==candidateId)
         throw Error('Image identity mismatch');
       const activity=run(['exec',container,'python','-c',
         "import sqlite3; c=sqlite3.connect('file:/var/lib/blackbox/inventory.sqlite3?mode=ro',uri=True); t={r[0] for r in c.execute(\"select name from sqlite_master where type='table'\")}; print(sum(c.execute(\"select count(*) from \"+n+\" where state in ('active','running','queued','claimed','executing')\").fetchone()[0] for n in ('media_analysis','render_jobs','acquisition_leases') if n in t))"]);
       if (Number(activity)!==0) throw Error('Active work prevents rollout');
-      const before=service(compose(state),env), after=service(compose(state,[overlay]),env);
-      if (normalized(before)!==normalized(after) || after.image!==candidate)
+      const before=service(compose(state,previousOverlay),env), after=service(compose(state,nextOverlay),env);
+      if (normalized(before)!==normalized(after) || after.image!==target)
         throw Error('Release changes exceed image and scoped source configuration');
       let attempted=false;
       try {
-        attempted=true; up(state,env,[overlay]); waitHealthy();
+        attempted=true; up(state,env,nextOverlay); waitHealthy();
+        if (upgrade) {
+          const count=run(['exec',container,'python','-c',
+            "import sqlite3; c=sqlite3.connect('file:/var/lib/blackbox/inventory.sqlite3?mode=ro',uri=True); print(c.execute(\"select count(*) from media_assets where source='desktop_filesystem'\").fetchone()[0])"]);
+          if (Number(count)<74) throw Error('Registered source count changed');
+          console.log(JSON.stringify({upgraded:true,registered:Number(count)})); process.exit(0);
+        }
         for (let n=0;n<90;n++) {
           const count=run(['exec',container,'python','-c',
             "import sqlite3; c=sqlite3.connect('file:/var/lib/blackbox/inventory.sqlite3?mode=ro',uri=True); print(c.execute(\"select count(*) from media_assets where source='desktop_filesystem'\").fetchone()[0])"]);
@@ -109,8 +123,8 @@ try {
         }
         throw Error('Discovery timeout');
       } catch (e) {
-        if (attempted) { up(state,env,[]); waitHealthy(); }
-        throw Error('Rollout failed; original bridge restored');
+        if (attempted) { up(state,env,previousOverlay); waitHealthy(); }
+        throw Error('Rollout failed; previous bridge restored');
       }
     } else throw Error('Unknown mode');
   }

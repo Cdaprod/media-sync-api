@@ -8,6 +8,10 @@ and ACQUISITION-02 remain independent. Coordinate adapter changes through issue
 Preserve active MacBook work. Verify the volume identity and private TLS trust
 before activation. Never put credentials or private asset identifiers in GitHub
 or Handoff. Do not change retrieval budgets or delete media.
+The commissioned filesystem listener is separate from the canonical origin.
+Preserve the protected MacBook release overlay on bridge recreation. Current
+qualification and rollback details are in `docs/MEDIA-FILES-01.md` and the
+associated receipt. Mixed metadata preflight does not authorize a render.
 
 ## MEDIA-STORE-01
 

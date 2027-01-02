@@ -1,28 +1,39 @@
 {
   "mission": "MEDIA-FILES-01",
-  "scope": "isolated authenticated TLS with read-only actual desktop files",
-  "companion_bases": ["de57199cf20646a06dbae6f7c92802e28bf19571", "45c7209e3e3b63ce9061981e28df3df1dac18d84"],
+  "scope": "Production authenticated LAN filesystem source and Companion integration",
   "desktop": {
     "discovered_completed_videos": 74,
     "artwork_available": 68,
-    "video_codecs": {"h264": 72, "hevc": 2}
-  },
-  "isolated_companion": {
-    "registered": 74,
-    "searchable": 74,
-    "intelligence_metadata_ready": 74,
+    "video_codecs": {"h264": 72, "hevc": 2},
+    "filesystem_listener_image": "sha256:9237ceeac72d7ad6a298d01f301735462ff4d688094085a14bcecc0e0701ce5a",
+    "canonical_origin_image_unchanged": "sha256:73ae979bd8928baf21c3c100783403b87929a34e51c3b1a2164bde4469fec996",
     "authenticated_ranges_verified": 74,
-    "decoded_frames": 1,
-    "mixed_preflight_real_desktop_synthetic_photokit": true,
-    "intelligence_inference_verified": false,
-    "physical_presentation_verified": false
+    "source_mount_read_only": true,
+    "guarded_startup_hook_installed": true
   },
   "live_companion": {
-    "filesystem_registered": 0,
-    "filesystem_searchable": 0,
-    "filesystem_intelligence_ready": 0,
-    "filesystem_playback_ready": 0
+    "base_revision": "de57199cf20646a06dbae6f7c92802e28bf19571",
+    "image": "sha256:814a2baca006a914e6c41122b8eaa7eec18f932352113b0c1323bfa70f987612",
+    "health": "healthy",
+    "restart_policy": "unless-stopped",
+    "filesystem_registered": 74,
+    "filesystem_searchable": 74,
+    "intelligence_metadata_ready": 74,
+    "configured_local_model_installed": true,
+    "local_model_service_reachable": true,
+    "intelligence_inference_executed": false,
+    "authenticated_ranges_verified": 74,
+    "decoded_first_frames": 74,
+    "artwork_verified": 68,
+    "decode_ms": {"p50": 2044, "p95": 5679, "p99": 7931, "samples": 74},
+    "decode_conditions": "Two concurrent ffmpeg first-frame decoders through a loopback relay to authenticated Companion streams over private LAN; includes process startup",
+    "saved_mixed_draft": true,
+    "mixed_metadata_preflight": "passed",
+    "mixed_playback_manifest": "manifest_only",
+    "mixed_render_executed": false,
+    "physical_presented_frames_measured": false,
+    "photokit_acquisition_requested": false
   },
-  "production_activated": false,
-  "desktop_candidate_image": "sha256:5ce2f041be807c120a197b81a6e578bc3f2889b18923737abeb247bd1522f3f9"
+  "desktop_regression": {"passed": 293, "skipped": 20, "post_separation_focused_passed": 13},
+  "rollback": "Prior bridge images and original compose state retained; guarded rollback restores the prior bridge. Desktop rollback stops only the filesystem listener."
 }

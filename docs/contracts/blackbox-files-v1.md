@@ -11,7 +11,7 @@ Configure a stable, installation-specific `BLACKBOX_FILES_SOURCE_ID` and bind
 the verified projects root read-only at `/data/desktop-files`. The source must
 be a mount point. Verify the host volume identity before activation. The ID
 must not be reused for a different volume or root. Asset IDs are SHA-256 of the
-source ID, a NUL separator and the project-relative path, encoded as UTF-8.
+source ID, a NUL separator and the root-relative path, encoded as UTF-8.
 Renaming a file creates a new identity. Revisions are SHA-256 of file bytes.
 
 The scanner considers video files under each project's `ingest/originals`.
@@ -60,7 +60,10 @@ analysis use authenticated ranges via a local gateway. Existing PhotoKit
 acquisition and its budgets remain unchanged. The original is distinct from a
 canonical playback derivative. Mixed-source preflight accepts verified
 filesystem video metadata alongside current authorized PhotoKit references.
-It grants no rendering or publishing authority. Desktop unavailability retains
+The saved mixed draft uses the existing virtual-clip and composition APIs.
+Rendering and continuous native playback require additional source-aware grants
+and execution qualification. The adapter grants no rendering or publishing
+authority. Desktop unavailability retains
 catalog records and does not disable PhotoKit browsing.
 
 The adapter is opt-in using `BLACKBOX_FILES_ORIGIN`,
