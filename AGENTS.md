@@ -1,3 +1,14 @@
+## MEDIA-FILES-01
+
+Keep existing desktop recordings in place. The private, read-only source
+contract is in `docs/contracts/blackbox-files-v1.md`. BlackBox owns catalog,
+intelligence, authorization and PhotoKit retrieval. The canonical object origin
+and ACQUISITION-02 remain independent. Coordinate adapter changes through issue
+#179, BlackBox issue #68 and the centralized MacBook Handoff checkpoint.
+Preserve active MacBook work. Verify the volume identity and private TLS trust
+before activation. Never put credentials or private asset identifiers in GitHub
+or Handoff. Do not change retrieval budgets or delete media.
+
 ## MEDIA-STORE-01
 
 Preserve the private canonical object origin contract in

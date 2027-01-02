@@ -43,7 +43,7 @@ UPLOAD_DEADLINE = 120
 class PrivateAccessFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         args = record.args
-        if isinstance(args, tuple) and len(args) >= 3 and str(args[2]).startswith("/api/blackbox/"):
+        if isinstance(args, tuple) and len(args) >= 3 and str(args[2]).startswith(("/api/blackbox/", "/api/blackbox-files/")):
             record.args = (*args[:2], "/api/blackbox/[redacted]", *args[3:])
         elif isinstance(args, tuple) and len(args) >= 3 and (
             str(args[2]).startswith("/api/source-media/")

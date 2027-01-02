@@ -58,8 +58,9 @@ def test_audit_is_read_only_and_detects_corruption(tmp_path, monkeypatch):
 
 def test_private_routes_are_absent_from_public_app(env_settings):
     from app.main import app as public_app
-    assert not any(getattr(r, "path", "").startswith("/api/blackbox/") for r in public_app.routes)
-    assert all(getattr(r, "path", "").startswith("/api/blackbox/") for r in private_app.routes)
+    prefixes = ("/api/blackbox/", "/api/blackbox-files/")
+    assert not any(getattr(r, "path", "").startswith(prefixes) for r in public_app.routes)
+    assert all(getattr(r, "path", "").startswith(prefixes) for r in private_app.routes)
 
 
 def test_access_log_redaction():

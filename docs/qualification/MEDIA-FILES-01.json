@@ -1,0 +1,28 @@
+{
+  "mission": "MEDIA-FILES-01",
+  "scope": "isolated authenticated TLS with read-only actual desktop files",
+  "companion_bases": ["de57199cf20646a06dbae6f7c92802e28bf19571", "45c7209e3e3b63ce9061981e28df3df1dac18d84"],
+  "desktop": {
+    "discovered_completed_videos": 74,
+    "artwork_available": 68,
+    "video_codecs": {"h264": 72, "hevc": 2}
+  },
+  "isolated_companion": {
+    "registered": 74,
+    "searchable": 74,
+    "intelligence_metadata_ready": 74,
+    "authenticated_ranges_verified": 74,
+    "decoded_frames": 1,
+    "mixed_preflight_real_desktop_synthetic_photokit": true,
+    "intelligence_inference_verified": false,
+    "physical_presentation_verified": false
+  },
+  "live_companion": {
+    "filesystem_registered": 0,
+    "filesystem_searchable": 0,
+    "filesystem_intelligence_ready": 0,
+    "filesystem_playback_ready": 0
+  },
+  "production_activated": false,
+  "desktop_candidate_image": "sha256:5ce2f041be807c120a197b81a6e578bc3f2889b18923737abeb247bd1522f3f9"
+}
